@@ -10,12 +10,20 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.static(__dirname));
 
+app.get('/sitemap.xml', (req, res) => {
+  res.type('application/xml').sendFile(path.join(__dirname, 'sitemap.xml'));
+});
+
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain').sendFile(path.join(__dirname, 'robots.txt'));
+});
+
 app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
 const server = app.listen(PORT, '0.0.0.0', () => {
-  console.log(`PDF Studio server running at http://0.0.0.0:${PORT}`);
+  console.log(`ToolForge WebAssembly platform running at http://0.0.0.0:${PORT}`);
 });
 
 process.on('SIGTERM', () => {

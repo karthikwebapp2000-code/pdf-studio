@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/pdf_engine",
+    "crates/image_engine",
+    "crates/dev_engine",
+    "crates/text_engine",
+    "crates/calc_engine",
+    "crates/unit_engine",
+    "crates/data_engine",
+    "crates/security_engine",
+    "crates/seo_web_engine",
+    "crates/audio_archive"
+]
+
+[profile.release]
+opt-level = "z"     # Optimize for smallest binary size
+lto = true          # Enable Link Time Optimization
+codegen-units = 1   # Single codegen unit for maximum optimization
+panic = "abort"     # Strip panic unwind code
+strip = true        # Strip symbols from binary

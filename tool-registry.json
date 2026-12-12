@@ -1,0 +1,269 @@
+{
+  "version": "1.0.0",
+  "name": "ToolForge Wasm Platform",
+  "description": "500–1,000+ client-side developer and productivity tools powered by Rust and WebAssembly",
+  "categories": [
+    {
+      "id": "dev",
+      "name": "Developer & Code",
+      "icon": "code",
+      "wasmPackage": "dev_tools.wasm",
+      "description": "Formatters, validators, generators, and encoders for modern software engineers"
+    },
+    {
+      "id": "text",
+      "name": "Text & Strings",
+      "icon": "type",
+      "wasmPackage": "text_tools.wasm",
+      "description": "High-throughput text transformation, case shifting, slugifying, and metrics"
+    },
+    {
+      "id": "crypto",
+      "name": "Crypto & Hashing",
+      "icon": "shield-check",
+      "wasmPackage": "crypto_tools.wasm",
+      "description": "Cryptographic digests, HMACs, base64 and token debugging executed in browser memory"
+    },
+    {
+      "id": "color",
+      "name": "Color & Visual",
+      "icon": "palette",
+      "wasmPackage": "image_tools.wasm",
+      "description": "Color model conversions, palette generators, and CSS code builders"
+    },
+    {
+      "id": "pdf",
+      "name": "PDF & Documents",
+      "icon": "file-text",
+      "wasmPackage": "doc_tools.wasm",
+      "description": "Client-side private PDF inspection, signing, merging, and cryptographic verification"
+    }
+  ],
+  "tools": [
+    {
+      "id": "json-formatter",
+      "slug": "json-formatter",
+      "name": "JSON Formatter & Validator",
+      "category": "dev",
+      "icon": "{ }",
+      "description": "Format, validate, prettify, and minify JSON data with instant syntax tree error inspection.",
+      "tags": ["json", "format", "prettify", "minify", "validate", "developer"],
+      "wasmFunction": "format_json",
+      "wasmModule": "dev_tools",
+      "seo": {
+        "title": "JSON Formatter & Validator – Fast, Private & Client-Side",
+        "description": "Prettify, validate and minify JSON in real time with syntax error checking. 100% private in your browser."
+      }
+    },
+    {
+      "id": "jwt-debugger",
+      "slug": "jwt-debugger",
+      "name": "JWT Debugger & Decoder",
+      "category": "dev",
+      "icon": "🔑",
+      "description": "Decode and inspect JSON Web Tokens (Header, Payload, Claims) with expiry timeline verification.",
+      "tags": ["jwt", "token", "auth", "decode", "security"],
+      "wasmFunction": "decode_jwt",
+      "wasmModule": "dev_tools",
+      "seo": {
+        "title": "JWT Token Debugger & Inspector – Private In-Browser Decoder",
+        "description": "Inspect and verify JWT tokens client-side. Secret keys never leave your browser."
+      }
+    },
+    {
+      "id": "uuid-generator",
+      "slug": "uuid-generator",
+      "name": "UUID / GUID Generator",
+      "category": "dev",
+      "icon": "🆔",
+      "description": "Generate bulk v4/v1 cryptographically random UUIDs with uppercase, lowercase, and hyphenation settings.",
+      "tags": ["uuid", "guid", "random", "generator", "v4"],
+      "wasmFunction": "generate_uuids",
+      "wasmModule": "dev_tools",
+      "seo": {
+        "title": "UUID / GUID Generator – Fast Client-Side Unique IDs",
+        "description": "Generate RFC 4122 compliant UUIDs instantly with bulk generation options."
+      }
+    },
+    {
+      "id": "timestamp-converter",
+      "slug": "timestamp-converter",
+      "name": "Unix Timestamp Converter",
+      "category": "dev",
+      "icon": "⏱️",
+      "description": "Convert Unix epochs (seconds and milliseconds) to UTC, ISO 8601, local time, and relative timestamps.",
+      "tags": ["timestamp", "epoch", "time", "date", "converter"],
+      "wasmFunction": "convert_timestamp",
+      "wasmModule": "dev_tools",
+      "seo": {
+        "title": "Unix Timestamp Converter – Epoch to Human-Readable Date",
+        "description": "Convert epoch seconds and milliseconds into UTC and local date formats with zero lag."
+      }
+    },
+    {
+      "id": "regex-tester",
+      "slug": "regex-tester",
+      "name": "Regular Expression Tester",
+      "category": "dev",
+      "icon": "/.*/",
+      "description": "Test regular expressions against sample text with real-time match highlighting and capture group extraction.",
+      "tags": ["regex", "regexp", "pattern", "matcher", "string"],
+      "wasmFunction": "test_regex",
+      "wasmModule": "dev_tools",
+      "seo": {
+        "title": "Regex Tester & Explainer – Real-Time Pattern Matcher",
+        "description": "Test and debug regular expressions with live match count and capture group inspection."
+      }
+    },
+    {
+      "id": "case-converter",
+      "slug": "case-converter",
+      "name": "Case Converter",
+      "category": "text",
+      "icon": "Aa",
+      "description": "Convert strings between camelCase, snake_case, kebab-case, PascalCase, CONSTANT_CASE, and Title Case.",
+      "tags": ["case", "camelcase", "snakecase", "kebabcase", "text"],
+      "wasmFunction": "transform_case",
+      "wasmModule": "text_tools",
+      "seo": {
+        "title": "Case Converter – camelCase, snake_case, kebab-case & Title Case",
+        "description": "Convert code variable naming conventions and text cases instantly with zero lag."
+      }
+    },
+    {
+      "id": "word-counter",
+      "slug": "word-counter",
+      "name": "Text Metrics & Word Counter",
+      "category": "text",
+      "icon": "📊",
+      "description": "Calculate word count, character count, sentences, paragraphs, reading speed, and speaking duration.",
+      "tags": ["word count", "character count", "metrics", "stats", "reading time"],
+      "wasmFunction": "analyze_text",
+      "wasmModule": "text_tools",
+      "seo": {
+        "title": "Word & Character Counter – Real-Time Text Analysis",
+        "description": "Get deep metrics on your writing: words, characters, readability, and speaking time."
+      }
+    },
+    {
+      "id": "slug-generator",
+      "slug": "slug-generator",
+      "name": "URL Slug Generator",
+      "category": "text",
+      "icon": "🔗",
+      "description": "Convert articles, titles, and text strings into clean, SEO-optimized URL slugs with custom separators.",
+      "tags": ["slug", "url", "seo", "permalinks", "strings"],
+      "wasmFunction": "slugify",
+      "wasmModule": "text_tools",
+      "seo": {
+        "title": "URL Slug Generator – Clean SEO Friendly Slugs",
+        "description": "Convert headlines and titles into clean URL-safe slugs with custom delimiters."
+      }
+    },
+    {
+      "id": "diff-checker",
+      "slug": "diff-checker",
+      "name": "Text & Code Diff Checker",
+      "category": "text",
+      "icon": "±",
+      "description": "Compare two blocks of text or code side-by-side with line-by-line insertions and deletions highlighted.",
+      "tags": ["diff", "compare", "text", "code", "changes"],
+      "wasmFunction": "compute_diff",
+      "wasmModule": "text_tools",
+      "seo": {
+        "title": "Text Diff Checker – Side-by-Side Comparison",
+        "description": "Compare differences between two text documents or code snippets in real time."
+      }
+    },
+    {
+      "id": "hash-generator",
+      "slug": "hash-generator",
+      "name": "Cryptographic Hash Generator",
+      "category": "crypto",
+      "icon": "#",
+      "description": "Generate SHA-256, SHA-512, SHA-384, SHA-1, and MD5 cryptographic digests with uppercase/lowercase hex output.",
+      "tags": ["hash", "sha256", "sha512", "md5", "crypto", "digest"],
+      "wasmFunction": "sha256_hash",
+      "wasmModule": "crypto_tools",
+      "seo": {
+        "title": "Cryptographic Hash Generator – SHA-256, SHA-512 & SHA-384",
+        "description": "Generate secure one-way cryptographic hashes client-side in WebAssembly with zero data transmission."
+      }
+    },
+    {
+      "id": "base64-encoder",
+      "slug": "base64-encoder",
+      "name": "Base64 Encoder / Decoder",
+      "category": "crypto",
+      "icon": "64",
+      "description": "Encode and decode text strings to and from Base64 with standard and URL-safe variant support.",
+      "tags": ["base64", "encode", "decode", "urlsafe", "binary"],
+      "wasmFunction": "base64_encode",
+      "wasmModule": "crypto_tools",
+      "seo": {
+        "title": "Base64 Encoder & Decoder – Standard & URL-Safe",
+        "description": "Fast client-side Base64 string encoding and decoding with automatic format detection."
+      }
+    },
+    {
+      "id": "url-encoder",
+      "slug": "url-encoder",
+      "name": "URL / URI Encoder & Decoder",
+      "category": "crypto",
+      "icon": "%20",
+      "description": "Encode and decode special characters, query strings, and path parameters for safe HTTP requests.",
+      "tags": ["url", "uri", "percent-encoding", "decode", "http"],
+      "wasmFunction": "encode_uri",
+      "wasmModule": "crypto_tools",
+      "seo": {
+        "title": "URL Percent Encoder & Decoder – Web Safe Strings",
+        "description": "Encode and decode URL query parameters and paths client-side."
+      }
+    },
+    {
+      "id": "color-converter",
+      "slug": "color-converter",
+      "name": "Color Format & Contrast Analyzer",
+      "category": "color",
+      "icon": "🎨",
+      "description": "Convert colors seamlessly between HEX, RGB, HSL, and CSS variables with WCAG contrast ratio calculation.",
+      "tags": ["color", "hex", "rgb", "hsl", "contrast", "wcag", "css"],
+      "wasmFunction": "convert_color",
+      "wasmModule": "image_tools",
+      "seo": {
+        "title": "Color Format Converter & WCAG Contrast Calculator",
+        "description": "Convert HEX, RGB, HSL color codes and test accessibility contrast ratios."
+      }
+    },
+    {
+      "id": "gradient-generator",
+      "slug": "gradient-generator",
+      "name": "CSS Gradient Code Builder",
+      "category": "color",
+      "icon": "🌈",
+      "description": "Design linear and radial CSS gradients visually and copy production-ready CSS code.",
+      "tags": ["gradient", "css", "linear", "radial", "styles"],
+      "wasmFunction": "generate_gradient",
+      "wasmModule": "image_tools",
+      "seo": {
+        "title": "CSS Gradient Generator – Visual Color Blend Builder",
+        "description": "Generate smooth CSS gradients and copy CSS code with custom angles and color stops."
+      }
+    },
+    {
+      "id": "pdf-inspector",
+      "slug": "pdf-inspector",
+      "name": "PDF Metadata & Signature Inspector",
+      "category": "pdf",
+      "icon": "📄",
+      "description": "Inspect internal PDF byte ranges, embedded digital certificates, page geometry, and encryption status.",
+      "tags": ["pdf", "signatures", "metadata", "inspect", "certificates"],
+      "wasmFunction": "inspect_pdf",
+      "wasmModule": "doc_tools",
+      "seo": {
+        "title": "PDF Metadata & Digital Signature Inspector – 100% Client-Side",
+        "description": "Inspect digital signature ranges, certificates, and page metadata privately on your device."
+      }
+    }
+  ]
+}

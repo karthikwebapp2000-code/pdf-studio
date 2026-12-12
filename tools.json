@@ -1,0 +1,2041 @@
+{
+  "$schema": "https://tools.platform.dev/schemas/tools.v1.json",
+  "version": "2.0.0",
+  "platform": "PDF Studio Modular 1,000-Tool Platform",
+  "live_tool_count": 120,
+  "description": "Declarative multi-tool schema supporting 10 modular WebAssembly engines and 3 flexible UI templates",
+  "categories": [
+    {
+      "id": "pdf",
+      "name": "PDF & Docs",
+      "engine": "pdf_engine.wasm",
+      "live_count": 10,
+      "target": "~80 Tools"
+    },
+    {
+      "id": "dev",
+      "name": "Dev & Code",
+      "engine": "dev_engine.wasm",
+      "live_count": 18,
+      "target": "~150 Tools"
+    },
+    {
+      "id": "text",
+      "name": "Text & Strings",
+      "engine": "text_engine.wasm",
+      "live_count": 16,
+      "target": "~120 Tools"
+    },
+    {
+      "id": "calc",
+      "name": "Calculators",
+      "engine": "calc_engine.wasm",
+      "live_count": 14,
+      "target": "~150 Tools"
+    },
+    {
+      "id": "unit",
+      "name": "Unit Converters",
+      "engine": "unit_engine.wasm",
+      "live_count": 14,
+      "target": "~120 Tools"
+    },
+    {
+      "id": "image",
+      "name": "Image & Media",
+      "engine": "image_engine.wasm",
+      "live_count": 10,
+      "target": "~120 Tools"
+    },
+    {
+      "id": "data",
+      "name": "Data & Tables",
+      "engine": "data_engine.wasm",
+      "live_count": 12,
+      "target": "~80 Tools"
+    },
+    {
+      "id": "security",
+      "name": "Security & Auth",
+      "engine": "security_engine.wasm",
+      "live_count": 10,
+      "target": "~60 Tools"
+    },
+    {
+      "id": "seo",
+      "name": "SEO & Web",
+      "engine": "seo_web_engine.wasm",
+      "live_count": 10,
+      "target": "~60 Tools"
+    },
+    {
+      "id": "audio",
+      "name": "Audio & Archives",
+      "engine": "audio_archive.wasm",
+      "live_count": 6,
+      "target": "~60 Tools"
+    }
+  ],
+  "tools": [
+    {
+      "id": "pdf-reader",
+      "name": "PDF Reader, Metadata & Page Extractor",
+      "category": "pdf",
+      "ui_template": "file_document",
+      "wasm_module": "pdf_engine.wasm",
+      "seo_title": "PDF Reader, Metadata & Page Extractor – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Inspect PDF document structure, browse pages with interactive canvas viewer, and extract page ranges in WebAssembly.",
+      "icon": "📄",
+      "tags": [
+        "pdf",
+        "reader",
+        "metadata",
+        "extractor",
+        "pages"
+      ]
+    },
+    {
+      "id": "pdf-merge",
+      "name": "PDF Merger & Combiner",
+      "category": "pdf",
+      "ui_template": "file_document",
+      "wasm_module": "pdf_engine.wasm",
+      "seo_title": "PDF Merger & Combiner – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Combine multiple PDF documents into one single file client-side with custom re-ordering and instant download.",
+      "icon": "⊕",
+      "tags": [
+        "pdf",
+        "merge",
+        "combine",
+        "document"
+      ]
+    },
+    {
+      "id": "pdf-split",
+      "name": "PDF Page Splitter & Range Extractor",
+      "category": "pdf",
+      "ui_template": "file_document",
+      "wasm_module": "pdf_engine.wasm",
+      "seo_title": "PDF Page Splitter & Range Extractor – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Extract custom page ranges (e.g., 1-3, 5, 8-10) into a brand new PDF document with zero upload delay.",
+      "icon": "✂️",
+      "tags": [
+        "pdf",
+        "split",
+        "extract",
+        "pages"
+      ]
+    },
+    {
+      "id": "pdf-rotate",
+      "name": "PDF Page Rotator (90° / 180° / 270°)",
+      "category": "pdf",
+      "ui_template": "file_document",
+      "wasm_module": "pdf_engine.wasm",
+      "seo_title": "PDF Page Rotator (90° / 180° / 270°) – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Permanently rotate all or specific pages of any PDF document by 90, 180, or 270 degrees.",
+      "icon": "⟳",
+      "tags": [
+        "pdf",
+        "rotate",
+        "orient",
+        "pages"
+      ]
+    },
+    {
+      "id": "pdf-delete-pages",
+      "name": "PDF Page Remover / Deleter",
+      "category": "pdf",
+      "ui_template": "file_document",
+      "wasm_module": "pdf_engine.wasm",
+      "seo_title": "PDF Page Remover / Deleter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Remove unwanted, blank, or sensitive pages from any PDF and save the optimized remainder.",
+      "icon": "🗑️",
+      "tags": [
+        "pdf",
+        "delete",
+        "remove",
+        "pages"
+      ]
+    },
+    {
+      "id": "pdf-watermark",
+      "name": "PDF Watermark & Stamp Stamping",
+      "category": "pdf",
+      "ui_template": "file_document",
+      "wasm_module": "pdf_engine.wasm",
+      "seo_title": "PDF Watermark & Stamp Stamping – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Stamp confidential, draft, or copyright watermark text diagonally across every page of your PDF.",
+      "icon": "🛡️",
+      "tags": [
+        "pdf",
+        "watermark",
+        "stamp",
+        "protect"
+      ]
+    },
+    {
+      "id": "pdf-n-up",
+      "name": "PDF N-Up Page Layout Organizer",
+      "category": "pdf",
+      "ui_template": "file_document",
+      "wasm_module": "pdf_engine.wasm",
+      "seo_title": "PDF N-Up Page Layout Organizer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Inspect multi-page layouts and configure booklet page sequences for paper-saving printing.",
+      "icon": "📑",
+      "tags": [
+        "pdf",
+        "n-up",
+        "booklet",
+        "print",
+        "layout"
+      ]
+    },
+    {
+      "id": "pdf-to-grayscale",
+      "name": "PDF Grayscale & Monochrome Viewer",
+      "category": "pdf",
+      "ui_template": "file_document",
+      "wasm_module": "pdf_engine.wasm",
+      "seo_title": "PDF Grayscale & Monochrome Viewer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Preview and render PDF pages in grayscale canvas mode to verify high-contrast accessibility.",
+      "icon": "🔘",
+      "tags": [
+        "pdf",
+        "grayscale",
+        "black-white",
+        "contrast"
+      ]
+    },
+    {
+      "id": "pdf-sign",
+      "name": "PDF Signature Stamping & Verification",
+      "category": "pdf",
+      "ui_template": "file_document",
+      "wasm_module": "pdf_engine.wasm",
+      "seo_title": "PDF Signature Stamping & Verification – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Place drawn or digital cryptographic signature stamps onto any document page with audit verification.",
+      "icon": "✍️",
+      "tags": [
+        "pdf",
+        "sign",
+        "verify",
+        "signature",
+        "audit"
+      ]
+    },
+    {
+      "id": "pdf-metadata-cleaner",
+      "name": "PDF Metadata & Privacy Sanitizer",
+      "category": "pdf",
+      "ui_template": "file_document",
+      "wasm_module": "pdf_engine.wasm",
+      "seo_title": "PDF Metadata & Privacy Sanitizer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Inspect and strip sensitive metadata tags (Author, Creator, Software, Dates) before sharing.",
+      "icon": "🧹",
+      "tags": [
+        "pdf",
+        "metadata",
+        "clean",
+        "privacy",
+        "sanitize"
+      ]
+    },
+    {
+      "id": "json-formatter",
+      "name": "JSON Formatter & Validator",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "JSON Formatter & Validator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Format, validate, prettify, and minify JSON data with instant syntax tree error inspection.",
+      "icon": "{ }",
+      "tags": [
+        "json",
+        "format",
+        "prettify",
+        "minify",
+        "validate"
+      ]
+    },
+    {
+      "id": "json-minifier",
+      "name": "JSON Minifier & One-Liner",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "JSON Minifier & One-Liner – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Compress JSON to single-line string with all whitespace and indentation stripped.",
+      "icon": "🗜️",
+      "tags": [
+        "json",
+        "compress",
+        "minify",
+        "one-line"
+      ]
+    },
+    {
+      "id": "jwt-debugger",
+      "name": "JWT Token Decoder & Claims Inspector",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "JWT Token Decoder & Claims Inspector – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Decode and inspect JSON Web Tokens (Header, Payload, Claims) with expiry timeline verification.",
+      "icon": "🔑",
+      "tags": [
+        "jwt",
+        "token",
+        "auth",
+        "decode",
+        "security"
+      ]
+    },
+    {
+      "id": "regex-tester",
+      "name": "Regular Expression Tester & Matcher",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "Regular Expression Tester & Matcher – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Test regular expressions against sample text with real-time match highlighting and capture group extraction.",
+      "icon": "/.*/",
+      "tags": [
+        "regex",
+        "regexp",
+        "pattern",
+        "matcher",
+        "string"
+      ]
+    },
+    {
+      "id": "base64-text",
+      "name": "Base64 Text Encoder & Decoder",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "Base64 Text Encoder & Decoder – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Encode standard strings to Base64 or decode Base64 data with UTF-8 character preservation.",
+      "icon": "🔤",
+      "tags": [
+        "base64",
+        "encode",
+        "decode",
+        "ascii",
+        "utf8"
+      ]
+    },
+    {
+      "id": "url-encoder",
+      "name": "URL & URI Component Encoder / Decoder",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "URL & URI Component Encoder / Decoder – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Percent-encode or decode query parameters and URI components safely.",
+      "icon": "🔗",
+      "tags": [
+        "url",
+        "uri",
+        "percent",
+        "encode",
+        "decode"
+      ]
+    },
+    {
+      "id": "html-entities",
+      "name": "HTML Entity Encoder & Decoder",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "HTML Entity Encoder & Decoder – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert special HTML characters (&, <, >, \", ') to entities or decode them to raw text.",
+      "icon": "&lt;&gt;",
+      "tags": [
+        "html",
+        "entity",
+        "escape",
+        "unescape",
+        "xml"
+      ]
+    },
+    {
+      "id": "hash-generator",
+      "name": "Hash Generator (MD5, SHA-1, SHA-256, SHA-512)",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "Hash Generator (MD5, SHA-1, SHA-256, SHA-512) – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Compute cryptographic digests and checksums directly in browser via Web Crypto API.",
+      "icon": "#",
+      "tags": [
+        "hash",
+        "sha256",
+        "sha512",
+        "sha1",
+        "crypto",
+        "checksum"
+      ]
+    },
+    {
+      "id": "uuid-generator",
+      "name": "UUID v4 & v7 Identifier Generator",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "UUID v4 & v7 Identifier Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate batches of RFC-4122 compliant random UUIDs with uppercase/hyphen options.",
+      "icon": "🆔",
+      "tags": [
+        "uuid",
+        "guid",
+        "generator",
+        "rfc4122",
+        "id"
+      ]
+    },
+    {
+      "id": "curl-to-fetch",
+      "name": "cURL to JavaScript fetch() Converter",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "cURL to JavaScript fetch() Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert command-line cURL HTTP requests into clean modern JavaScript fetch() calls.",
+      "icon": "🌐",
+      "tags": [
+        "curl",
+        "fetch",
+        "http",
+        "api",
+        "javascript"
+      ]
+    },
+    {
+      "id": "sql-formatter",
+      "name": "SQL Query Formatter & Beautifier",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "SQL Query Formatter & Beautifier – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Format raw SQL statements with uppercase keywords and standardized indentation.",
+      "icon": "🗄️",
+      "tags": [
+        "sql",
+        "format",
+        "database",
+        "query",
+        "beautify"
+      ]
+    },
+    {
+      "id": "css-minifier",
+      "name": "CSS Minifier & Optimizer",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "CSS Minifier & Optimizer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Minify stylesheet CSS rules, strip comments, and condense redundant space.",
+      "icon": "🎨",
+      "tags": [
+        "css",
+        "minify",
+        "compress",
+        "styles"
+      ]
+    },
+    {
+      "id": "javascript-minifier",
+      "name": "JavaScript Stripper & Minifier",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "JavaScript Stripper & Minifier – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Strip JS comments, consolidate spaces, and produce lightweight inline scripts.",
+      "icon": "⚡",
+      "tags": [
+        "js",
+        "javascript",
+        "minify",
+        "compress"
+      ]
+    },
+    {
+      "id": "xml-to-json",
+      "name": "XML to JSON Parser & Converter",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "XML to JSON Parser & Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Parse nested XML document nodes into clean JSON object hierarchy.",
+      "icon": "📄",
+      "tags": [
+        "xml",
+        "json",
+        "parse",
+        "convert"
+      ]
+    },
+    {
+      "id": "json-to-typescript",
+      "name": "JSON to TypeScript Interface Generator",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "JSON to TypeScript Interface Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate strongly-typed TypeScript interfaces from raw JSON samples.",
+      "icon": "TS",
+      "tags": [
+        "json",
+        "typescript",
+        "interface",
+        "types"
+      ]
+    },
+    {
+      "id": "hex-to-ascii",
+      "name": "Hexadecimal to ASCII Text & String Converter",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "Hexadecimal to ASCII Text & String Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert hexadecimal strings to legible ASCII characters and vice versa.",
+      "icon": "0x",
+      "tags": [
+        "hex",
+        "ascii",
+        "binary",
+        "convert"
+      ]
+    },
+    {
+      "id": "diff-checker",
+      "name": "Text & Code Diff Comparator",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "Text & Code Diff Comparator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Compare original and modified texts line-by-line with diff markers (+ and -).",
+      "icon": "±",
+      "tags": [
+        "diff",
+        "compare",
+        "lines",
+        "git"
+      ]
+    },
+    {
+      "id": "escape-string",
+      "name": "Multi-Language String Escaper",
+      "category": "dev",
+      "ui_template": "split_text",
+      "wasm_module": "dev_engine.wasm",
+      "seo_title": "Multi-Language String Escaper – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Escape quotes, backslashes, and newlines for JSON, JavaScript, Python, or SQL.",
+      "icon": "\\n",
+      "tags": [
+        "escape",
+        "quotes",
+        "newlines",
+        "json",
+        "python"
+      ]
+    },
+    {
+      "id": "case-converter",
+      "name": "Multi-Format Case Converter",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "Multi-Format Case Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert text instantly between camelCase, snake_case, kebab-case, PascalCase, UPPERCASE, and lowercase.",
+      "icon": "Aa",
+      "tags": [
+        "case",
+        "camelcase",
+        "snakecase",
+        "kebabcase",
+        "text"
+      ]
+    },
+    {
+      "id": "word-counter",
+      "name": "Word, Character & Reading Time Counter",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "Word, Character & Reading Time Counter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Calculate words, characters (with and without spaces), sentences, paragraphs, and estimated speech/reading times.",
+      "icon": "123",
+      "tags": [
+        "word",
+        "character",
+        "counter",
+        "statistics",
+        "reading-time"
+      ]
+    },
+    {
+      "id": "duplicate-lines",
+      "name": "Remove Duplicate Lines & Unique Sorter",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "Remove Duplicate Lines & Unique Sorter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Clean up lists by eliminating repeated entries and sorting unique lines.",
+      "icon": "✂️",
+      "tags": [
+        "duplicate",
+        "unique",
+        "lines",
+        "cleaner"
+      ]
+    },
+    {
+      "id": "sort-lines",
+      "name": "Alphabetical & Natural Line Sorter",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "Alphabetical & Natural Line Sorter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Sort text lists alphabetically, numerically, by length, or reverse order.",
+      "icon": "🔀",
+      "tags": [
+        "sort",
+        "alphabetical",
+        "lines",
+        "order"
+      ]
+    },
+    {
+      "id": "reverse-text",
+      "name": "Reverse Text & String Inverter",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "Reverse Text & String Inverter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Flip character order, reverse word sequences, or mirror lines upside-down.",
+      "icon": "🔄",
+      "tags": [
+        "reverse",
+        "invert",
+        "flip",
+        "string"
+      ]
+    },
+    {
+      "id": "slug-generator",
+      "name": "URL Slug & Permalinks Generator",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "URL Slug & Permalinks Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate SEO-friendly URL slugs stripped of accents, special characters, and excessive spaces.",
+      "icon": "🏷️",
+      "tags": [
+        "slug",
+        "url",
+        "seo",
+        "permalink"
+      ]
+    },
+    {
+      "id": "lorem-ipsum",
+      "name": "Lorem Ipsum Placeholder Text Generator",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "Lorem Ipsum Placeholder Text Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate mock typography paragraphs, sentences, or word counts for designs and prototypes.",
+      "icon": "📝",
+      "tags": [
+        "lorem",
+        "ipsum",
+        "placeholder",
+        "mock",
+        "text"
+      ]
+    },
+    {
+      "id": "markdown-to-html",
+      "name": "Markdown to Clean HTML Previewer",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "Markdown to Clean HTML Previewer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert standard Markdown headers, lists, code blocks, and bold tags into HTML elements.",
+      "icon": "M↓",
+      "tags": [
+        "markdown",
+        "html",
+        "parser",
+        "preview"
+      ]
+    },
+    {
+      "id": "rot13-cipher",
+      "name": "ROT13 & Caesar Cipher Encoder / Decoder",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "ROT13 & Caesar Cipher Encoder / Decoder – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Apply ROT13 or variable Caesar key shifts to text for obfuscation.",
+      "icon": "🔐",
+      "tags": [
+        "rot13",
+        "caesar",
+        "cipher",
+        "encrypt"
+      ]
+    },
+    {
+      "id": "binary-text",
+      "name": "Binary (0101) to ASCII Text Converter",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "Binary (0101) to ASCII Text Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Translate between binary 8-bit octets and readable ASCII string representations.",
+      "icon": "01",
+      "tags": [
+        "binary",
+        "ascii",
+        "text",
+        "0101"
+      ]
+    },
+    {
+      "id": "line-numberer",
+      "name": "Line Numberer & Prefix Adder",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "Line Numberer & Prefix Adder – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Prefix each line with sequential numbers, bullets, or custom tokens.",
+      "icon": "1.",
+      "tags": [
+        "lines",
+        "number",
+        "prefix",
+        "list"
+      ]
+    },
+    {
+      "id": "whitespace-remover",
+      "name": "Whitespace & Blank Line Cleaner",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "Whitespace & Blank Line Cleaner – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Trim trailing space, collapse multiple spaces into single space, and remove empty lines.",
+      "icon": "🧼",
+      "tags": [
+        "whitespace",
+        "trim",
+        "clean",
+        "spaces"
+      ]
+    },
+    {
+      "id": "word-frequency",
+      "name": "Word Frequency & Density Analyzer",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "Word Frequency & Density Analyzer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Analyze occurrences of each unique word to determine keyword density.",
+      "icon": "📊",
+      "tags": [
+        "frequency",
+        "density",
+        "seo",
+        "words"
+      ]
+    },
+    {
+      "id": "morse-code",
+      "name": "Morse Code Translator",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "Morse Code Translator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Translate English letters into Morse code dits and dahs, or decode Morse back to text.",
+      "icon": "•-",
+      "tags": [
+        "morse",
+        "code",
+        "translator",
+        "telegraph"
+      ]
+    },
+    {
+      "id": "text-replace",
+      "name": "Bulk Find and Replace Utility",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "Bulk Find and Replace Utility – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Quickly replace phrases or patterns across entire text payloads.",
+      "icon": "🔍",
+      "tags": [
+        "replace",
+        "find",
+        "bulk",
+        "substitute"
+      ]
+    },
+    {
+      "id": "nato-alphabet",
+      "name": "NATO Phonetic Alphabet Speller",
+      "category": "text",
+      "ui_template": "split_text",
+      "wasm_module": "text_engine.wasm",
+      "seo_title": "NATO Phonetic Alphabet Speller – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Spell out names, codes, or credentials using international aviation phonetic words.",
+      "icon": "📻",
+      "tags": [
+        "nato",
+        "phonetic",
+        "spelling",
+        "aviation"
+      ]
+    },
+    {
+      "id": "loan-calculator",
+      "name": "Loan & Mortgage EMI Calculator",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Loan & Mortgage EMI Calculator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Calculate monthly installments (EMI), total interest payable, and total loan payback with dynamic sliders.",
+      "icon": "💰",
+      "tags": [
+        "loan",
+        "emi",
+        "mortgage",
+        "interest",
+        "finance"
+      ]
+    },
+    {
+      "id": "compound-interest",
+      "name": "Compound Interest & Investment (SIP)",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Compound Interest & Investment (SIP) – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Simulate compound investment growth with monthly contributions and variable interest compounding.",
+      "icon": "📈",
+      "tags": [
+        "investment",
+        "compound",
+        "sip",
+        "growth",
+        "wealth"
+      ]
+    },
+    {
+      "id": "percentage-calc",
+      "name": "Percentage Increase & Difference Calculator",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Percentage Increase & Difference Calculator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Calculate percentage change, find X% of Y, and determine baseline value discounts.",
+      "icon": "%",
+      "tags": [
+        "percentage",
+        "ratio",
+        "change",
+        "math"
+      ]
+    },
+    {
+      "id": "age-calculator",
+      "name": "Precise Age & Birthday Calculator",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Precise Age & Birthday Calculator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Compute your exact chronological age in years, months, days, hours, and minutes.",
+      "icon": "🎂",
+      "tags": [
+        "age",
+        "birthday",
+        "date",
+        "chronological"
+      ]
+    },
+    {
+      "id": "date-difference",
+      "name": "Date Difference & Day Counter",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Date Difference & Day Counter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Calculate exact days, weeks, and business days between any two dates.",
+      "icon": "📅",
+      "tags": [
+        "date",
+        "calendar",
+        "days",
+        "difference"
+      ]
+    },
+    {
+      "id": "tip-calculator",
+      "name": "Tip & Bill Split Calculator",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Tip & Bill Split Calculator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Split restaurant bills evenly across guests with customizable gratuity percentages.",
+      "icon": "🧾",
+      "tags": [
+        "tip",
+        "bill",
+        "split",
+        "restaurant",
+        "gratuity"
+      ]
+    },
+    {
+      "id": "discount-calculator",
+      "name": "Discount & Final Sale Price Calculator",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Discount & Final Sale Price Calculator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Calculate savings and final price after percentage and fixed-amount store discounts.",
+      "icon": "🏷️",
+      "tags": [
+        "discount",
+        "sale",
+        "price",
+        "savings",
+        "shopping"
+      ]
+    },
+    {
+      "id": "bmi-bmr-calc",
+      "name": "Body Mass Index (BMI) & BMR Calculator",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Body Mass Index (BMI) & BMR Calculator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Compute Body Mass Index and daily resting calorie expenditure (BMR).",
+      "icon": "⚖️",
+      "tags": [
+        "bmi",
+        "bmr",
+        "health",
+        "calories",
+        "fitness"
+      ]
+    },
+    {
+      "id": "margin-markup",
+      "name": "Profit Margin & Cost Markup Calculator",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Profit Margin & Cost Markup Calculator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Calculate gross profit margin, markup percentage, and net retail revenue.",
+      "icon": "💹",
+      "tags": [
+        "margin",
+        "markup",
+        "profit",
+        "business",
+        "pricing"
+      ]
+    },
+    {
+      "id": "rule-of-72",
+      "name": "Rule of 72 Doubling Time Calculator",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Rule of 72 Doubling Time Calculator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Estimate the number of years required to double an investment at a given interest rate.",
+      "icon": "72",
+      "tags": [
+        "rule72",
+        "doubling",
+        "investment",
+        "finance"
+      ]
+    },
+    {
+      "id": "sales-tax-calc",
+      "name": "Sales Tax / GST / VAT Calculator",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Sales Tax / GST / VAT Calculator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Compute net before-tax prices or gross post-tax totals with standard tax rates.",
+      "icon": "🏛️",
+      "tags": [
+        "tax",
+        "gst",
+        "vat",
+        "sales-tax"
+      ]
+    },
+    {
+      "id": "fuel-cost-calc",
+      "name": "Fuel Trip Cost & Mileage Calculator",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Fuel Trip Cost & Mileage Calculator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Estimate total fuel expense for road trips based on distance, vehicle MPG, and gas price.",
+      "icon": "⛽",
+      "tags": [
+        "fuel",
+        "gas",
+        "mileage",
+        "trip",
+        "car"
+      ]
+    },
+    {
+      "id": "inflation-calc",
+      "name": "Purchasing Power & Inflation Calculator",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Purchasing Power & Inflation Calculator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Calculate future equivalent buying power given historical average inflation.",
+      "icon": "📉",
+      "tags": [
+        "inflation",
+        "purchasing-power",
+        "economy",
+        "money"
+      ]
+    },
+    {
+      "id": "salary-hourly",
+      "name": "Annual Salary to Hourly Wage Calculator",
+      "category": "calc",
+      "ui_template": "form_calculator",
+      "wasm_module": "calc_engine.wasm",
+      "seo_title": "Annual Salary to Hourly Wage Calculator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert annual salary into equivalent hourly, daily, weekly, and monthly rates.",
+      "icon": "💼",
+      "tags": [
+        "salary",
+        "wage",
+        "hourly",
+        "compensation"
+      ]
+    },
+    {
+      "id": "unit-converter",
+      "name": "Universal Unit & Dimension Converter",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Universal Unit & Dimension Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert length, mass, temperature, data storage, speed, and time across metric and imperial systems.",
+      "icon": "📐",
+      "tags": [
+        "unit",
+        "convert",
+        "length",
+        "temperature",
+        "mass",
+        "storage"
+      ]
+    },
+    {
+      "id": "length-converter",
+      "name": "Length & Distance Converter",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Length & Distance Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert meters, feet, inches, yards, centimeters, and nautical miles.",
+      "icon": "📏",
+      "tags": [
+        "length",
+        "distance",
+        "meters",
+        "feet",
+        "inches"
+      ]
+    },
+    {
+      "id": "mass-converter",
+      "name": "Weight & Mass Converter",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Weight & Mass Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert kilograms, pounds, ounces, grams, stones, and metric tonnes.",
+      "icon": "⚖️",
+      "tags": [
+        "mass",
+        "weight",
+        "kg",
+        "lbs",
+        "grams"
+      ]
+    },
+    {
+      "id": "temp-converter",
+      "name": "Temperature Converter (°C, °F, K)",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Temperature Converter (°C, °F, K) – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert between Celsius, Fahrenheit, and Kelvin temperature scales.",
+      "icon": "🌡️",
+      "tags": [
+        "temperature",
+        "celsius",
+        "fahrenheit",
+        "kelvin"
+      ]
+    },
+    {
+      "id": "data-storage",
+      "name": "Data Storage & Bandwidth Converter",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Data Storage & Bandwidth Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert between Bytes, Kilobytes, Megabytes, Gigabytes, Terabytes, and Petabytes.",
+      "icon": "💾",
+      "tags": [
+        "storage",
+        "bytes",
+        "gb",
+        "mb",
+        "bandwidth"
+      ]
+    },
+    {
+      "id": "speed-converter",
+      "name": "Speed & Velocity Converter",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Speed & Velocity Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert km/h, mph, meters per second, and nautical knots.",
+      "icon": "🏎️",
+      "tags": [
+        "speed",
+        "velocity",
+        "mph",
+        "kmh",
+        "knots"
+      ]
+    },
+    {
+      "id": "area-converter",
+      "name": "Area & Land Size Converter",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Area & Land Size Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert square meters, square feet, acres, and hectares.",
+      "icon": "🗺️",
+      "tags": [
+        "area",
+        "square-feet",
+        "acres",
+        "hectares"
+      ]
+    },
+    {
+      "id": "volume-converter",
+      "name": "Liquid Volume Converter",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Liquid Volume Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert liters, gallons, milliliters, fluid ounces, and cups.",
+      "icon": "🧪",
+      "tags": [
+        "volume",
+        "liters",
+        "gallons",
+        "liquid"
+      ]
+    },
+    {
+      "id": "typography-units",
+      "name": "Typography Pixel to REM / EM Converter",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Typography Pixel to REM / EM Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert CSS pixels (px) to responsive REM and EM units based on base font size.",
+      "icon": "🔤",
+      "tags": [
+        "typography",
+        "px",
+        "rem",
+        "em",
+        "css"
+      ]
+    },
+    {
+      "id": "color-converter",
+      "name": "Color HEX, RGB, HSL Converter",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Color HEX, RGB, HSL Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert color formats between HEX, RGB, and HSL color models.",
+      "icon": "🎨",
+      "tags": [
+        "color",
+        "hex",
+        "rgb",
+        "hsl"
+      ]
+    },
+    {
+      "id": "roman-numerals",
+      "name": "Roman Numeral to Integer Converter",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Roman Numeral to Integer Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert standard integers into Roman numerals (e.g. MMXXVI) and vice versa.",
+      "icon": "🏛️",
+      "tags": [
+        "roman",
+        "numerals",
+        "integer",
+        "convert"
+      ]
+    },
+    {
+      "id": "time-converter",
+      "name": "Time Units Converter",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Time Units Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert seconds to minutes, hours, days, weeks, and milliseconds.",
+      "icon": "⏱️",
+      "tags": [
+        "time",
+        "seconds",
+        "hours",
+        "days"
+      ]
+    },
+    {
+      "id": "energy-converter",
+      "name": "Energy Units Converter (Joules / Calories)",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Energy Units Converter (Joules / Calories) – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert Joules, Kilojoules, Calories, Kilocalories, and Kilowatt-hours.",
+      "icon": "⚡",
+      "tags": [
+        "energy",
+        "joules",
+        "calories",
+        "kwh"
+      ]
+    },
+    {
+      "id": "pressure-converter",
+      "name": "Pressure Converter (PSI / Bar / Pascal)",
+      "category": "unit",
+      "ui_template": "form_calculator",
+      "wasm_module": "unit_engine.wasm",
+      "seo_title": "Pressure Converter (PSI / Bar / Pascal) – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert between PSI, Bar, Pascals, and standard atmospheres.",
+      "icon": "🎛️",
+      "tags": [
+        "pressure",
+        "psi",
+        "bar",
+        "pascal"
+      ]
+    },
+    {
+      "id": "image-to-base64",
+      "name": "Image to Base64 Data URL Converter",
+      "category": "image",
+      "ui_template": "file_document",
+      "wasm_module": "image_engine.wasm",
+      "seo_title": "Image to Base64 Data URL Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert JPG, PNG, WebP, or SVG graphics into embedded data:image Base64 strings for CSS and HTML.",
+      "icon": "🖼️",
+      "tags": [
+        "image",
+        "base64",
+        "datauri",
+        "convert"
+      ]
+    },
+    {
+      "id": "base64-to-image",
+      "name": "Base64 to Image File Previewer",
+      "category": "image",
+      "ui_template": "split_text",
+      "wasm_module": "image_engine.wasm",
+      "seo_title": "Base64 to Image File Previewer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Paste raw Base64 data strings and immediately reconstruct and download the binary image.",
+      "icon": "🌄",
+      "tags": [
+        "base64",
+        "image",
+        "decode",
+        "preview"
+      ]
+    },
+    {
+      "id": "color-palette",
+      "name": "Harmonic Color Palette Generator",
+      "category": "image",
+      "ui_template": "form_calculator",
+      "wasm_module": "image_engine.wasm",
+      "seo_title": "Harmonic Color Palette Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate complementary, analogous, and triadic color schemes from a starting hue.",
+      "icon": "🎨",
+      "tags": [
+        "color",
+        "palette",
+        "design",
+        "harmonies"
+      ]
+    },
+    {
+      "id": "qr-generator",
+      "name": "QR Code Text & URL Generator",
+      "category": "image",
+      "ui_template": "form_calculator",
+      "wasm_module": "image_engine.wasm",
+      "seo_title": "QR Code Text & URL Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate scannable QR matrix codes for links, text, and WiFi network credentials.",
+      "icon": "🏁",
+      "tags": [
+        "qr",
+        "qrcode",
+        "generator",
+        "matrix"
+      ]
+    },
+    {
+      "id": "aspect-ratio",
+      "name": "Aspect Ratio Calculator & Resizer",
+      "category": "image",
+      "ui_template": "form_calculator",
+      "wasm_module": "image_engine.wasm",
+      "seo_title": "Aspect Ratio Calculator & Resizer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Calculate proportional width or height dimensions for 16:9, 4:3, 1:1, and custom ratios.",
+      "icon": "📐",
+      "tags": [
+        "aspect-ratio",
+        "resizer",
+        "dimensions",
+        "video"
+      ]
+    },
+    {
+      "id": "svg-to-datauri",
+      "name": "SVG to CSS Data URI Converter",
+      "category": "image",
+      "ui_template": "split_text",
+      "wasm_module": "image_engine.wasm",
+      "seo_title": "SVG to CSS Data URI Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Encode raw SVG markup into background-image url(\"data:image/svg+xml;utf8,...\") syntax.",
+      "icon": "✏️",
+      "tags": [
+        "svg",
+        "datauri",
+        "css",
+        "vector"
+      ]
+    },
+    {
+      "id": "image-dimensions",
+      "name": "Image Dimension & Exif Inspector",
+      "category": "image",
+      "ui_template": "file_document",
+      "wasm_module": "image_engine.wasm",
+      "seo_title": "Image Dimension & Exif Inspector – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Inspect uploaded image resolution, color depth, and embedded metadata headers.",
+      "icon": "🔍",
+      "tags": [
+        "dimensions",
+        "resolution",
+        "exif",
+        "image"
+      ]
+    },
+    {
+      "id": "dummy-image",
+      "name": "Placeholder Mock Image Generator",
+      "category": "image",
+      "ui_template": "form_calculator",
+      "wasm_module": "image_engine.wasm",
+      "seo_title": "Placeholder Mock Image Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate SVG placeholder banners with custom dimensions and background tints.",
+      "icon": "🖼️",
+      "tags": [
+        "dummy",
+        "placeholder",
+        "image",
+        "mock"
+      ]
+    },
+    {
+      "id": "gradient-generator",
+      "name": "CSS Gradient Generator (Linear & Radial)",
+      "category": "image",
+      "ui_template": "form_calculator",
+      "wasm_module": "image_engine.wasm",
+      "seo_title": "CSS Gradient Generator (Linear & Radial) – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Create smooth modern background CSS gradient snippets with angle controls.",
+      "icon": "🌈",
+      "tags": [
+        "gradient",
+        "css",
+        "linear",
+        "radial"
+      ]
+    },
+    {
+      "id": "color-shades",
+      "name": "Color Tint & Shade Matrix Generator",
+      "category": "image",
+      "ui_template": "form_calculator",
+      "wasm_module": "image_engine.wasm",
+      "seo_title": "Color Tint & Shade Matrix Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate lighter tints and darker shades from a brand primary color.",
+      "icon": "🎴",
+      "tags": [
+        "shades",
+        "tints",
+        "palette",
+        "brand"
+      ]
+    },
+    {
+      "id": "csv-to-json",
+      "name": "CSV to JSON Array Converter",
+      "category": "data",
+      "ui_template": "split_text",
+      "wasm_module": "data_engine.wasm",
+      "seo_title": "CSV to JSON Array Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert CSV spreadsheets into structured JSON arrays of objects with auto-typed numbers and booleans.",
+      "icon": "📊",
+      "tags": [
+        "csv",
+        "json",
+        "convert",
+        "table",
+        "data"
+      ]
+    },
+    {
+      "id": "json-to-csv",
+      "name": "JSON Array to CSV Spreadsheet",
+      "category": "data",
+      "ui_template": "split_text",
+      "wasm_module": "data_engine.wasm",
+      "seo_title": "JSON Array to CSV Spreadsheet – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert array of JSON objects into comma-separated CSV rows suitable for Excel.",
+      "icon": "📑",
+      "tags": [
+        "json",
+        "csv",
+        "table",
+        "excel"
+      ]
+    },
+    {
+      "id": "tsv-to-json",
+      "name": "TSV (Tab-Separated) to JSON Converter",
+      "category": "data",
+      "ui_template": "split_text",
+      "wasm_module": "data_engine.wasm",
+      "seo_title": "TSV (Tab-Separated) to JSON Converter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Parse tab-delimited data directly into valid JSON structure.",
+      "icon": "⇥",
+      "tags": [
+        "tsv",
+        "tab",
+        "json",
+        "data"
+      ]
+    },
+    {
+      "id": "markdown-table",
+      "name": "Markdown Table Generator & Formatter",
+      "category": "data",
+      "ui_template": "split_text",
+      "wasm_module": "data_engine.wasm",
+      "seo_title": "Markdown Table Generator & Formatter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Convert comma or tab-delimited text into aligned GitHub-flavored Markdown tables.",
+      "icon": "🔲",
+      "tags": [
+        "markdown",
+        "table",
+        "format",
+        "github"
+      ]
+    },
+    {
+      "id": "delimiter-changer",
+      "name": "Delimiter & Separator Transformer",
+      "category": "data",
+      "ui_template": "split_text",
+      "wasm_module": "data_engine.wasm",
+      "seo_title": "Delimiter & Separator Transformer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Swap delimiters across data streams (e.g. from commas to pipes or semicolons).",
+      "icon": "↔️",
+      "tags": [
+        "delimiter",
+        "csv",
+        "tsv",
+        "pipe",
+        "transform"
+      ]
+    },
+    {
+      "id": "cron-parser",
+      "name": "Cron Expression Schedule Explainer",
+      "category": "data",
+      "ui_template": "split_text",
+      "wasm_module": "data_engine.wasm",
+      "seo_title": "Cron Expression Schedule Explainer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Deconstruct cron schedule strings into plain English human-readable timing schedules.",
+      "icon": "⏰",
+      "tags": [
+        "cron",
+        "schedule",
+        "cronjob",
+        "time"
+      ]
+    },
+    {
+      "id": "mock-data-generator",
+      "name": "Mock JSON User Record Generator",
+      "category": "data",
+      "ui_template": "form_calculator",
+      "wasm_module": "data_engine.wasm",
+      "seo_title": "Mock JSON User Record Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate sets of realistic mock user profiles with names, emails, roles, and UUIDs.",
+      "icon": "👥",
+      "tags": [
+        "mock",
+        "dummy",
+        "json",
+        "generator",
+        "fake"
+      ]
+    },
+    {
+      "id": "url-query-parser",
+      "name": "URL Query Parameters to JSON",
+      "category": "data",
+      "ui_template": "split_text",
+      "wasm_module": "data_engine.wasm",
+      "seo_title": "URL Query Parameters to JSON – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Extract query parameters from query strings into a clean structured JSON object.",
+      "icon": "?&",
+      "tags": [
+        "url",
+        "query",
+        "parameters",
+        "json"
+      ]
+    },
+    {
+      "id": "json-flatten",
+      "name": "JSON Object Flattener & Unflattener",
+      "category": "data",
+      "ui_template": "split_text",
+      "wasm_module": "data_engine.wasm",
+      "seo_title": "JSON Object Flattener & Unflattener – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Flatten deeply nested JSON objects into dot-notated key-value pairs.",
+      "icon": "🥞",
+      "tags": [
+        "json",
+        "flatten",
+        "dot-notation",
+        "nesting"
+      ]
+    },
+    {
+      "id": "column-extractor",
+      "name": "Extract Specific Column from Delimited Data",
+      "category": "data",
+      "ui_template": "split_text",
+      "wasm_module": "data_engine.wasm",
+      "seo_title": "Extract Specific Column from Delimited Data – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Extract only the desired Nth column from logs, CSVs, or tabular data.",
+      "icon": "🏛️",
+      "tags": [
+        "column",
+        "extract",
+        "filter",
+        "data"
+      ]
+    },
+    {
+      "id": "list-to-array",
+      "name": "Multiline List to Programming Array",
+      "category": "data",
+      "ui_template": "split_text",
+      "wasm_module": "data_engine.wasm",
+      "seo_title": "Multiline List to Programming Array – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Format newline-separated lists into JavaScript, Python, or PHP array syntax.",
+      "icon": "[ ]",
+      "tags": [
+        "array",
+        "list",
+        "javascript",
+        "python"
+      ]
+    },
+    {
+      "id": "csv-stats",
+      "name": "CSV Column & Row Statistics",
+      "category": "data",
+      "ui_template": "split_text",
+      "wasm_module": "data_engine.wasm",
+      "seo_title": "CSV Column & Row Statistics – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Quickly assess row counts, column names, and missing empty values in CSV files.",
+      "icon": "📈",
+      "tags": [
+        "csv",
+        "statistics",
+        "count",
+        "data"
+      ]
+    },
+    {
+      "id": "password-generator",
+      "name": "Cryptographically Secure Password Generator",
+      "category": "security",
+      "ui_template": "form_calculator",
+      "wasm_module": "security_engine.wasm",
+      "seo_title": "Cryptographically Secure Password Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate high-entropy randomized passwords with customized length, symbols, and numbers using Web Crypto CSPRNG.",
+      "icon": "🛡️",
+      "tags": [
+        "password",
+        "generator",
+        "security",
+        "crypto",
+        "random"
+      ]
+    },
+    {
+      "id": "password-strength",
+      "name": "Password Strength & Entropy Analyzer",
+      "category": "security",
+      "ui_template": "split_text",
+      "wasm_module": "security_engine.wasm",
+      "seo_title": "Password Strength & Entropy Analyzer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Evaluate character variety, brute-force crack time estimates, and NIST compliance.",
+      "icon": "💪",
+      "tags": [
+        "password",
+        "strength",
+        "entropy",
+        "security"
+      ]
+    },
+    {
+      "id": "ulid-generator",
+      "name": "ULID Universally Unique Lexicographical ID",
+      "category": "security",
+      "ui_template": "form_calculator",
+      "wasm_module": "security_engine.wasm",
+      "seo_title": "ULID Universally Unique Lexicographical ID – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate 128-bit sortable ULIDs compatible with monotonic database indexes.",
+      "icon": "🪪",
+      "tags": [
+        "ulid",
+        "id",
+        "sortable",
+        "unique"
+      ]
+    },
+    {
+      "id": "hmac-generator",
+      "name": "HMAC Hash Signer (SHA-256)",
+      "category": "security",
+      "ui_template": "split_text",
+      "wasm_module": "security_engine.wasm",
+      "seo_title": "HMAC Hash Signer (SHA-256) – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Calculate keyed-hash message authentication codes (HMAC) using cryptographic secret keys.",
+      "icon": "✍️",
+      "tags": [
+        "hmac",
+        "sha256",
+        "signature",
+        "auth"
+      ]
+    },
+    {
+      "id": "base32-encoder",
+      "name": "Base32 String Encoder & Decoder",
+      "category": "security",
+      "ui_template": "split_text",
+      "wasm_module": "security_engine.wasm",
+      "seo_title": "Base32 String Encoder & Decoder – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Encode or decode strings using RFC-4648 Base32 alphabet (standard in 2FA/TOTP).",
+      "icon": "32",
+      "tags": [
+        "base32",
+        "2fa",
+        "totp",
+        "encode"
+      ]
+    },
+    {
+      "id": "random-hex",
+      "name": "Cryptographic Random Hex Secret Generator",
+      "category": "security",
+      "ui_template": "form_calculator",
+      "wasm_module": "security_engine.wasm",
+      "seo_title": "Cryptographic Random Hex Secret Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate random hexadecimal strings for API keys, encryption salts, and sessions.",
+      "icon": "🎲",
+      "tags": [
+        "hex",
+        "random",
+        "secret",
+        "token"
+      ]
+    },
+    {
+      "id": "hash-identifier",
+      "name": "Hash Type Classifier & Identifier",
+      "category": "security",
+      "ui_template": "split_text",
+      "wasm_module": "security_engine.wasm",
+      "seo_title": "Hash Type Classifier & Identifier – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Detect hash algorithm type (MD5, SHA-1, SHA-256, Bcrypt, UUID) from length and character pattern.",
+      "icon": "🕵️",
+      "tags": [
+        "hash",
+        "identify",
+        "classifier",
+        "security"
+      ]
+    },
+    {
+      "id": "url-signer",
+      "name": "URL Signature & Expiry Query Builder",
+      "category": "security",
+      "ui_template": "split_text",
+      "wasm_module": "security_engine.wasm",
+      "seo_title": "URL Signature & Expiry Query Builder – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Append temporary access token signatures to URLs for presigned CDN access.",
+      "icon": "🔏",
+      "tags": [
+        "presigned",
+        "signature",
+        "url",
+        "security"
+      ]
+    },
+    {
+      "id": "rot47-cipher",
+      "name": "ROT47 Extended ASCII Obfuscator",
+      "category": "security",
+      "ui_template": "split_text",
+      "wasm_module": "security_engine.wasm",
+      "seo_title": "ROT47 Extended ASCII Obfuscator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Obfuscate text across the entire visible ASCII spectrum (numbers, letters, punctuation).",
+      "icon": "🔀",
+      "tags": [
+        "rot47",
+        "cipher",
+        "obfuscate"
+      ]
+    },
+    {
+      "id": "pin-generator",
+      "name": "Numeric PIN & OTP Code Generator",
+      "category": "security",
+      "ui_template": "form_calculator",
+      "wasm_module": "security_engine.wasm",
+      "seo_title": "Numeric PIN & OTP Code Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate random numeric PINs and one-time authorization tokens.",
+      "icon": "🔢",
+      "tags": [
+        "pin",
+        "otp",
+        "code",
+        "numeric"
+      ]
+    },
+    {
+      "id": "meta-tags-gen",
+      "name": "Meta Tags & OpenGraph HTML Generator",
+      "category": "seo",
+      "ui_template": "form_calculator",
+      "wasm_module": "seo_web_engine.wasm",
+      "seo_title": "Meta Tags & OpenGraph HTML Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate comprehensive HTML meta tags, OpenGraph previews, and Twitter Card headers for top search visibility.",
+      "icon": "🏷️",
+      "tags": [
+        "meta",
+        "seo",
+        "opengraph",
+        "twitter",
+        "html"
+      ]
+    },
+    {
+      "id": "robots-txt-gen",
+      "name": "Robots.txt File Generator & Crawler Policy",
+      "category": "seo",
+      "ui_template": "form_calculator",
+      "wasm_module": "seo_web_engine.wasm",
+      "seo_title": "Robots.txt File Generator & Crawler Policy – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Craft standardized robots.txt crawling instructions for Googlebot, Bingbot, and AI scrapers.",
+      "icon": "🤖",
+      "tags": [
+        "robots",
+        "crawler",
+        "googlebot",
+        "seo"
+      ]
+    },
+    {
+      "id": "schema-jsonld-gen",
+      "name": "Schema.org JSON-LD Structured Data Builder",
+      "category": "seo",
+      "ui_template": "form_calculator",
+      "wasm_module": "seo_web_engine.wasm",
+      "seo_title": "Schema.org JSON-LD Structured Data Builder – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate SoftwareApplication and Organization JSON-LD schemas for Google rich snippets.",
+      "icon": "📐",
+      "tags": [
+        "schema",
+        "jsonld",
+        "snippets",
+        "google",
+        "seo"
+      ]
+    },
+    {
+      "id": "sitemap-xml-gen",
+      "name": "Sitemap XML Markup Generator",
+      "category": "seo",
+      "ui_template": "split_text",
+      "wasm_module": "seo_web_engine.wasm",
+      "seo_title": "Sitemap XML Markup Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Format list of site URLs into compliant sitemap.xml files with change frequencies.",
+      "icon": "🗺️",
+      "tags": [
+        "sitemap",
+        "xml",
+        "google",
+        "seo"
+      ]
+    },
+    {
+      "id": "utm-builder",
+      "name": "Google Analytics UTM Campaign URL Builder",
+      "category": "seo",
+      "ui_template": "form_calculator",
+      "wasm_module": "seo_web_engine.wasm",
+      "seo_title": "Google Analytics UTM Campaign URL Builder – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Construct campaign tracking links with UTM parameters for marketing channels.",
+      "icon": "📈",
+      "tags": [
+        "utm",
+        "campaign",
+        "analytics",
+        "tracking"
+      ]
+    },
+    {
+      "id": "http-status-lookup",
+      "name": "HTTP Status Code Reference & Lookup",
+      "category": "seo",
+      "ui_template": "form_calculator",
+      "wasm_module": "seo_web_engine.wasm",
+      "seo_title": "HTTP Status Code Reference & Lookup – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Inspect meanings, caching implications, and RFC specs for HTTP status codes.",
+      "icon": "🌐",
+      "tags": [
+        "http",
+        "status",
+        "codes",
+        "rfc"
+      ]
+    },
+    {
+      "id": "user-agent-parser",
+      "name": "Browser User-Agent String Analyzer",
+      "category": "seo",
+      "ui_template": "split_text",
+      "wasm_module": "seo_web_engine.wasm",
+      "seo_title": "Browser User-Agent String Analyzer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Identify operating system, browser engine, architecture, and bot signatures from User-Agent headers.",
+      "icon": "🖥️",
+      "tags": [
+        "useragent",
+        "browser",
+        "parser",
+        "device"
+      ]
+    },
+    {
+      "id": "canonical-url",
+      "name": "Canonical URL & Trailing Slash Formatter",
+      "category": "seo",
+      "ui_template": "form_calculator",
+      "wasm_module": "seo_web_engine.wasm",
+      "seo_title": "Canonical URL & Trailing Slash Formatter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Standardize canonical links, enforce lowercase paths, and remove duplicate slashes.",
+      "icon": "🔗",
+      "tags": [
+        "canonical",
+        "url",
+        "seo",
+        "slash"
+      ]
+    },
+    {
+      "id": "serp-preview",
+      "name": "Google SERP Search Results Previewer",
+      "category": "seo",
+      "ui_template": "form_calculator",
+      "wasm_module": "seo_web_engine.wasm",
+      "seo_title": "Google SERP Search Results Previewer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Preview how your page title, URL breadcrumbs, and meta description look in Google search results.",
+      "icon": "🔍",
+      "tags": [
+        "serp",
+        "google",
+        "preview",
+        "seo"
+      ]
+    },
+    {
+      "id": "redirect-rules",
+      "name": "Web Server 301 Redirect Rule Generator",
+      "category": "seo",
+      "ui_template": "form_calculator",
+      "wasm_module": "seo_web_engine.wasm",
+      "seo_title": "Web Server 301 Redirect Rule Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Generate .htaccess and NGINX rewrite directives for permalink migrations.",
+      "icon": "🔀",
+      "tags": [
+        "redirect",
+        "301",
+        "nginx",
+        "htaccess"
+      ]
+    },
+    {
+      "id": "tone-generator",
+      "name": "Web Audio Frequency Tone Generator",
+      "category": "audio",
+      "ui_template": "form_calculator",
+      "wasm_module": "audio_archive.wasm",
+      "seo_title": "Web Audio Frequency Tone Generator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Synthesize clean sine, square, or triangle frequency soundwaves via Web Audio API.",
+      "icon": "🔊",
+      "tags": [
+        "audio",
+        "tone",
+        "frequency",
+        "sound",
+        "oscillator"
+      ]
+    },
+    {
+      "id": "wav-header",
+      "name": "WAV File Header & Sample Rate Inspector",
+      "category": "audio",
+      "ui_template": "file_document",
+      "wasm_module": "audio_archive.wasm",
+      "seo_title": "WAV File Header & Sample Rate Inspector – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Inspect RIFF audio headers, channel count (mono/stereo), bit depth, and sample rate.",
+      "icon": "🎵",
+      "tags": [
+        "wav",
+        "audio",
+        "header",
+        "riff",
+        "samplerate"
+      ]
+    },
+    {
+      "id": "audio-duration",
+      "name": "Audio File Size & Bitrate Estimator",
+      "category": "audio",
+      "ui_template": "form_calculator",
+      "wasm_module": "audio_archive.wasm",
+      "seo_title": "Audio File Size & Bitrate Estimator – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Estimate uncompressed WAV and compressed MP3 file sizes from recording duration.",
+      "icon": "⏱️",
+      "tags": [
+        "audio",
+        "filesize",
+        "bitrate",
+        "recording"
+      ]
+    },
+    {
+      "id": "bpm-counter",
+      "name": "Tempo & Audio BPM Beat Counter",
+      "category": "audio",
+      "ui_template": "form_calculator",
+      "wasm_module": "audio_archive.wasm",
+      "seo_title": "Tempo & Audio BPM Beat Counter – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Calculate tempo in Beats Per Minute (BPM) and milliseconds per beat for music production.",
+      "icon": "🥁",
+      "tags": [
+        "bpm",
+        "tempo",
+        "music",
+        "beats"
+      ]
+    },
+    {
+      "id": "zip-inspector",
+      "name": "ZIP Archive Header & File Explorer",
+      "category": "audio",
+      "ui_template": "file_document",
+      "wasm_module": "audio_archive.wasm",
+      "seo_title": "ZIP Archive Header & File Explorer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Inspect compressed archive metadata, contained file names, and compression ratios in browser.",
+      "icon": "📦",
+      "tags": [
+        "zip",
+        "archive",
+        "tar",
+        "gzip"
+      ]
+    },
+    {
+      "id": "text-to-speech-sim",
+      "name": "Speech Synthesis & Voice Previewer",
+      "category": "audio",
+      "ui_template": "split_text",
+      "wasm_module": "audio_archive.wasm",
+      "seo_title": "Speech Synthesis & Voice Previewer – Fast Private Client-Side WebAssembly Tool",
+      "seo_description": "Simulate speech synthesis output and verify phoneme phrasing in the browser.",
+      "icon": "🗣️",
+      "tags": [
+        "tts",
+        "speech",
+        "voice",
+        "audio"
+      ]
+    }
+  ]
+}

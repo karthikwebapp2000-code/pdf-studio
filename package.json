@@ -1,7 +1,7 @@
 {
   "name": "pdf-studio",
   "version": "1.0.0",
-  "description": "View, merge, split, rotate, sign, stamp, and validate PDFs privately in your browser without uploads.",
+  "description": "500–1,000+ tool platform powered by modular Rust WebAssembly packages, Astro architecture, and Raycast-style UI.",
   "type": "module",
   "scripts": {
     "dev": "node server.js",
@@ -11,5 +11,9 @@
   },
   "dependencies": {
     "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "eslint": "^10.17.0"
   }
 }

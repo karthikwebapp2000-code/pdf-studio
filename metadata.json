@@ -1,6 +1,6 @@
 {
   "name": "PDF Studio",
-  "description": "View, merge, split, rotate, sign, stamp, and validate PDFs privately in your browser without uploads.",
+  "description": "500–1,000+ client-side tool platform with Rust WebAssembly engine, Astro architecture, and Raycast-style instant search.",
   "permissions": [],
   "capabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

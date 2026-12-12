@@ -1,562 +1,3162 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PDF Studio – view &amp; edit PDFs privately</title>
-<meta name="description" content="View, merge, split, rotate, sign, stamp, and validate PDFs privately in your browser without uploads.">
-<meta property="og:title" content="PDF Studio – view &amp; edit PDFs privately">
-<meta property="og:description" content="View, merge, split, rotate, sign, stamp, and validate PDFs privately in your browser without uploads.">
+<title>PDF Studio – 120+ Client-Side WebAssembly Tools</title>
+<meta name="description" content="500–1,000+ client-side tool platform with Rust WebAssembly engine, Astro architecture, and Raycast-style instant search.">
+<meta property="og:title" content="PDF Studio – 120+ Client-Side WebAssembly Tools">
+<meta property="og:description" content="500–1,000+ client-side tool platform with Rust WebAssembly engine, Astro architecture, and Raycast-style instant search.">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://tools.platform.dev/">
+
+<!-- Distinct Editorial & Technical Typography -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- Central JSON-LD Schema for SoftwareApplication -->
+<script type="application/ld+json" id="app-jsonld">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "PDF Studio",
+  "operatingSystem": "All modern browsers (WebAssembly)",
+  "applicationCategory": "DeveloperApplication",
+  "description": "500–1,000+ client-side tool platform with Rust WebAssembly engine, Astro architecture, and Raycast-style instant search.",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#f6f7f9;--surface:#fff;--text:#1b1e24;--muted:#656d7a;--line:#e2e5ea;--brand:#e5322d;--brand-d:#c42621;--soft:#fdecec;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--surface:#1e2127;--text:#eceef2;--muted:#9aa2af;--line:#2e333b;--brand:#ff5a54;--brand-d:#ff7a75;--soft:#3a1f1f;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14161a;--surface:#1e2127;--text:#eceef2;--muted:#9aa2af;--line:#2e333b;--brand:#ff5a54;--brand-d:#ff7a75;--soft:#3a1f1f;color-scheme:dark}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{display:flex;align-items:center;gap:12px;padding:14px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
-header a{color:var(--text);text-decoration:none;font-weight:700;font-size:20px;display:flex;align-items:center;gap:8px}
-.logo{width:28px;height:28px;border-radius:7px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800}
-header span{color:var(--muted);font-size:14px;margin-left:auto}
-main{max-width:1000px;margin:0 auto;padding:28px 20px 60px}
-h1{font-size:clamp(26px,5vw,38px);margin:8px 0;text-align:center;letter-spacing:-.02em}
-.sub{text-align:center;color:var(--muted);max-width:560px;margin:0 auto 28px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.card{display:block;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;text-decoration:none;color:inherit;transition:.15s}
-.card:hover{border-color:var(--brand);transform:translateY(-2px)}
-.ic{width:42px;height:42px;border-radius:10px;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-size:20px;margin-bottom:10px}
-.card b{display:block;font-size:17px}.card small{color:var(--muted)}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
-.back{display:inline-block;margin-bottom:14px;color:var(--muted);text-decoration:none;font-size:14px}
-.drop{border:2px dashed var(--line);border-radius:12px;padding:34px 16px;text-align:center;color:var(--muted);cursor:pointer;transition:.15s}
-.drop.on,.drop:hover{border-color:var(--brand);background:var(--soft)}
-.btn{background:var(--brand);color:#fff;border:0;border-radius:9px;padding:10px 18px;font:600 15px inherit;cursor:pointer}
-.btn:hover{background:var(--brand-d)}.btn:disabled{opacity:.5;cursor:not-allowed}
-.btn.g{background:transparent;color:var(--text);border:1px solid var(--line)}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
-input[type=text],input[type=number],select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit}
-input[type=text]{flex:1;min-width:180px}
-ul.files{list-style:none;margin:14px 0 0;padding:0}
-ul.files li{display:flex;gap:8px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;background:var(--bg)}
-ul.files li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-ul.files button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px;padding:2px 6px}
-.msg{margin-top:12px;font-size:14px;color:var(--muted)}.msg.err{color:var(--brand)}
-.stage{margin-top:14px;overflow:auto;text-align:center;background:var(--bg);border-radius:10px;padding:12px;max-width:100%}
-canvas{max-width:none;box-shadow:0 2px 12px rgba(0,0,0,.2);background:#fff}
-.vr{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px}.vr p{margin:2px 0;color:var(--muted);font-size:14px}.tk{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:24px;font-weight:700;flex:none}.ok{background:#1e9e5a}.wn{background:#e0a100}.bd{background:#d93636}.na{background:#8a919c}
-footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 20px 30px}
+/* =========================================================================
+   FUTURISTIC MINIMALIST DESIGN SYSTEM (OBSIDIAN DARK & CRISP DAYLIGHT)
+   ========================================================================= */
+:root, :root[data-theme="dark"] {
+  --bg: #06070a;
+  --bg-subtle: #0a0c11;
+  --surface: #0d1017;
+  --surface-elevated: #121620;
+  --surface-hover: #161b27;
+  --line: #1c202c;
+  --line-strong: #2c3347;
+  --text: #f4f6fb;
+  --text-muted: #939bb0;
+  --text-subtle: #5c6478;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-glow: rgba(59, 130, 246, 0.3);
+  --cta-bg: #f8fafc;
+  --cta-text: #06070a;
+  --cta-hover: #e2e8f0;
+  --green: #10b981;
+  --green-soft: rgba(16, 185, 129, 0.14);
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.14);
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.14);
+  --grid-line: rgba(255, 255, 255, 0.03);
+  --header-bg: rgba(6, 7, 10, 0.82);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f8f9fc;
+  --bg-subtle: #f1f3f8;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-hover: #f4f6fb;
+  --line: #e2e6ef;
+  --line-strong: #c8d0e0;
+  --text: #0c111d;
+  --text-muted: #525d73;
+  --text-subtle: #7f8aa0;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --accent-glow: rgba(37, 99, 235, 0.22);
+  --cta-bg: #0c111d;
+  --cta-text: #ffffff;
+  --cta-hover: #1e293b;
+  --green: #059669;
+  --green-soft: rgba(5, 150, 105, 0.1);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.1);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+  --grid-line: rgba(15, 23, 42, 0.04);
+  --header-bg: rgba(248, 249, 252, 0.85);
+  --shadow-card: 0 10px 28px rgba(15, 23, 42, 0.06);
+  color-scheme: light;
+}
+
+/* Base Reset & Subtle Futuristic Grid Backdrop */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  color: var(--text);
+  font: 15px/1.6 var(--font-sans);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.028em;
+  color: var(--text);
+}
+a { color: inherit; text-decoration: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+.mono-num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Custom Scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--line-strong); }
+
+/* Motion & Reduced Motion */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page-enter {
+  animation: fadeSlideUp 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .palette, .mobile-drawer { animation: none; transition: none; }
+  * { scroll-behavior: auto; }
+}
+
+/* =========================================================================
+   HEADER — STRICT 3-ZONE MINIMALIST BAR (BRAND | NAV | CTA + MENU)
+   ========================================================================= */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.nav-wrap {
+  max-width: 1320px;
+  margin: 0 auto;
+  height: 68px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+/* Zone 1: Brand Mark + Wordmark (Zero attached pills) */
+.logo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+  user-select: none;
+}
+.logo-mark {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  transition: transform 180ms ease;
+}
+.logo-btn:hover .logo-mark { transform: translateY(-1px) scale(1.03); }
+.logo-wordmark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.logo-wordmark span { color: var(--accent); }
+
+/* Zone 2: Clean Single-Line Nav Links */
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.nav-link {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  padding: 6px 0;
+  position: relative;
+  transition: color 160ms ease;
+}
+.nav-link:hover, .nav-link.active { color: var(--text); }
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1.5px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms ease;
+}
+.nav-link.active::after, .nav-link:hover::after { transform: scaleX(1); }
+
+/* Zone 3: Primary Pill CTA + Circular Menu Button */
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.cta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+.cta-pill:hover {
+  background: var(--cta-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+.cta-pill:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.cta-pill-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.circle-menu-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+.circle-menu-btn:hover {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+
+/* Mobile & Quick Drawer */
+.mobile-drawer {
+  display: none;
+  border-top: 1px solid var(--line);
+  background: var(--bg-subtle);
+  padding: 18px 24px 24px;
+}
+.mobile-drawer.open {
+  display: block;
+  animation: fadeSlideUp 180ms ease both;
+}
+.mobile-drawer-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 20px;
+}
+.drawer-col-title {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--text-subtle);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drawer-col-title .idx { color: var(--accent); }
+.drawer-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 0;
+  font-size: 14px;
+  color: var(--text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  width: 100%;
+  text-align: left;
+  transition: color 140ms ease, padding-left 140ms ease;
+}
+.drawer-link:hover { color: var(--text); padding-left: 4px; }
+
+@media (max-width: 860px) {
+  .nav-links { display: none; }
+  .nav-wrap { padding: 0 16px; }
+}
+
+/* =========================================================================
+   BUTTONS & SHARED STRUCTURAL PRIMITIVES
+   ========================================================================= */
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+.btn-outline:hover {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+  transform: translateY(-1px);
+}
+.btn-sm { padding: 6px 12px; font-size: 12.5px; }
+.btn-ghost-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.btn-ghost-icon:hover { background: var(--surface-hover); color: var(--text); }
+.text-link {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 13.5px;
+  transition: color 150ms ease;
+}
+.text-link:hover { color: var(--accent-hover); text-decoration: underline; }
+.hairline-divider { height: 1px; background: var(--line); width: 100%; }
+
+/* Editorial Kicker (01 — SECTION) */
+.editorial-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+.editorial-kicker .idx { color: var(--accent); font-weight: 600; }
+.editorial-kicker .dash { width: 22px; height: 1px; background: var(--line-strong); display: inline-block; }
+
+/* Architectural Frame with Cobalt-Blue Bottom Corner L-Brackets */
+.arch-frame {
+  position: relative;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 2px;
+}
+.arch-frame-inner { padding: 36px; }
+@media (max-width: 640px) { .arch-frame-inner { padding: 24px 20px; } }
+
+.corner-bl, .corner-br {
+  position: absolute;
+  bottom: -1px;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 2;
+}
+.corner-bl {
+  left: -1px;
+  border-left: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+}
+.corner-br {
+  right: -1px;
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+}
+
+/* Main Container */
+main {
+  flex: 1;
+  max-width: 1320px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 36px 24px 72px;
+}
+@media (max-width: 640px) { main { padding: 24px 16px 56px; } }
+
+/* =========================================================================
+   HERO & DISCOVERY WORKSPACE
+   ========================================================================= */
+.hero {
+  max-width: 820px;
+  margin: 0 auto 38px;
+  text-align: center;
+  padding: 18px 0 6px;
+}
+.hero h1 {
+  font-size: clamp(34px, 5vw, 54px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  margin-bottom: 16px;
+}
+.hero h1 .accent-grad {
+  background: linear-gradient(120deg, var(--text) 15%, var(--accent-hover) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero p {
+  color: var(--text-muted);
+  font-size: 16px;
+  max-width: 620px;
+  margin: 0 auto 28px;
+  line-height: 1.6;
+}
+
+/* Integrated Command Search Bar */
+.hero-search-bar {
+  max-width: 640px;
+  margin: 0 auto 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 8px 12px 8px 20px;
+  box-shadow: var(--shadow-card);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.hero-search-bar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-card);
+}
+.hero-search-bar input {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font-size: 14.5px;
+  color: var(--text);
+  min-width: 0;
+}
+.hero-search-bar input::placeholder { color: var(--text-subtle); }
+.kbd-shortcut-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+.kbd-shortcut-btn:hover { border-color: var(--accent); color: var(--text); }
+
+.stats-strip {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.stats-strip .sep { color: var(--line-strong); }
+.stats-strip b { color: var(--text); font-weight: 600; }
+
+/* Category Filter Tabs */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.cat-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1;
+}
+.cat-strip::-webkit-scrollbar { display: none; }
+.cat-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+.cat-btn:hover {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--line);
+}
+.cat-btn.active {
+  background: var(--cta-bg);
+  color: var(--cta-text);
+  font-weight: 700;
+}
+.cat-count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.65;
+  margin-left: 4px;
+}
+.result-counter {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+@media (max-width: 720px) { .result-counter { display: none; } }
+
+/* Tool Grid & Zero-Pill Minimalist Cards with Mouse Spotlight */
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+  gap: 14px;
+}
+.tool-card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease;
+}
+.tool-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), var(--accent-soft), transparent 65%);
+  opacity: 0;
+  transition: opacity 200ms ease;
+  pointer-events: none;
+}
+.tool-card:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card);
+}
+.tool-card:hover::before { opacity: 1; }
+
+.tool-card-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.tool-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--accent);
+  flex: none;
+  transition: border-color 180ms ease;
+}
+.tool-card:hover .tool-icon { border-color: var(--accent); }
+.tool-card-title {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+  display: block;
+  line-height: 1.25;
+}
+.tool-card-cat {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-subtle);
+  letter-spacing: 0.04em;
+}
+.tool-card p {
+  position: relative;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  line-height: 1.52;
+  flex: 1;
+}
+/* Zero-pill clean metadata footer */
+.tool-card-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  color: var(--text-subtle);
+}
+.tool-card-arrow {
+  color: var(--accent);
+  font-weight: 600;
+  transition: transform 160ms ease;
+}
+.tool-card:hover .tool-card-arrow { transform: translateX(3px); }
+
+/* =========================================================================
+   FLEXIBLE TOOL WORKSPACE TEMPLATES (SPLIT, FILE, CALCULATOR)
+   ========================================================================= */
+.tool-view { display: flex; flex-direction: column; gap: 20px; }
+.tool-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease;
+}
+.back-btn:hover { color: var(--text); border-color: var(--accent); }
+.tool-meta { flex: 1; min-width: 240px; }
+.tool-meta h2 { font-size: 24px; font-weight: 800; margin-bottom: 3px; }
+.tool-meta p { color: var(--text-muted); font-size: 14px; }
+.tool-engine-note {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.tool-engine-note b { color: var(--accent); font-weight: 600; }
+
+/* Workspace Panels */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+}
+.panel-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.panel-btn {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.panel-btn:hover { border-color: var(--accent); background: var(--surface-hover); }
+.panel-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.panel-btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+.panel-body { padding: 18px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.editor-input, .editor-output {
+  width: 100%;
+  flex: 1;
+  min-height: 310px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--text);
+  resize: vertical;
+}
+.editor-input:focus, .editor-output:focus { outline: none; border-color: var(--accent); }
+.editor-output { background: var(--bg-subtle); }
+
+.split-workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; min-height: 520px; }
+@media (max-width: 920px) { .split-workspace { grid-template-columns: 1fr; } }
+
+.file-workspace { display: grid; grid-template-columns: 360px 1fr; gap: 20px; min-height: 540px; }
+@media (max-width: 980px) { .file-workspace { grid-template-columns: 1fr; } }
+.drop-zone {
+  border: 1.5px dashed var(--line-strong);
+  border-radius: 12px;
+  padding: 36px 20px;
+  text-align: center;
+  background: var(--bg-subtle);
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+.drop-zone b { font-size: 15px; display: block; margin-bottom: 4px; }
+.drop-zone small { color: var(--text-muted); font-size: 12.5px; }
+.pdf-viewer-canvas-wrap {
+  background: var(--bg);
+  border-top: 0;
+  padding: 18px;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  min-height: 480px;
+  align-items: flex-start;
+}
+canvas { box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); border-radius: 4px; background: #fff; max-width: 100%; }
+
+.calc-workspace { display: grid; grid-template-columns: 440px 1fr; gap: 20px; min-height: 500px; }
+@media (max-width: 980px) { .calc-workspace { grid-template-columns: 1fr; } }
+.form-card { display: flex; flex-direction: column; gap: 15px; }
+.form-field { display: flex; flex-direction: column; gap: 6px; }
+.form-field label { font-size: 13px; font-weight: 600; color: var(--text-muted); display: flex; justify-content: space-between; }
+.form-field input[type=number], .form-field input[type=text], .form-field select {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 14px;
+  color: var(--text);
+}
+.form-field input:focus, .form-field select:focus { outline: none; border-color: var(--accent); }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.kpi-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.kpi-card small { color: var(--text-muted); font-size: 11.5px; font-family: var(--font-mono); }
+.kpi-card b { font-size: 22px; font-weight: 800; letter-spacing: -0.025em; color: var(--accent); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 13px; }
+.controls-row label { display: flex; align-items: center; gap: 6px; color: var(--text-muted); }
+.controls-row select, .controls-row input[type=text], .controls-row input[type=number] {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+.metrics-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 18px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+.metrics-bar b { color: var(--text); }
+
+/* =========================================================================
+   PAGES: ABOUT, PLATFORM, CONTACT (SCREENSHOT 3), LEGAL, HISTORY, SIGN-IN
+   ========================================================================= */
+.page-shell { max-width: 1040px; margin: 0 auto; }
+.page-head { margin-bottom: 34px; }
+.page-head h1 { font-size: clamp(28px, 4vw, 42px); font-weight: 800; line-height: 1.12; margin-bottom: 12px; }
+.page-lead { color: var(--text-muted); font-size: 15.5px; max-width: 680px; line-height: 1.65; }
+
+.arch-grid { display: grid; gap: 16px; }
+.arch-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 820px) { .arch-grid.cols-3 { grid-template-columns: 1fr; } }
+.arch-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+}
+.arch-card-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.arch-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+.arch-card p { color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+
+.section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Contact Page (Screenshot 3 Parity: Dark Pill Inputs + Blue Required Asterisks) */
+.contact-card { background: var(--surface); }
+.contact-header { margin-bottom: 22px; }
+.contact-header h1 { font-size: clamp(28px, 4vw, 36px); font-weight: 800; margin-bottom: 6px; }
+.contact-header p { color: var(--text-muted); font-size: 17px; }
+.contact-form { display: flex; flex-direction: column; gap: 22px; margin-top: 26px; }
+.contact-field { display: flex; flex-direction: column; gap: 9px; }
+.contact-field label {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.req-star { color: var(--accent); margin-left: 3px; font-weight: 700; }
+.pill-input {
+  width: 100%;
+  height: 50px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-subtle);
+  color: var(--text);
+  font-size: 14.5px;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+.pill-textarea {
+  width: 100%;
+  padding: 16px 22px;
+  border-radius: 24px;
+  border: 1px solid var(--line-strong);
+  background: var(--bg-subtle);
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 1.55;
+  resize: vertical;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+.pill-input::placeholder, .pill-textarea::placeholder { color: var(--text-subtle); }
+.pill-input:focus, .pill-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  background: var(--bg);
+}
+
+.form-feedback {
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.form-feedback.ok { background: var(--green-soft); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.3); }
+.form-feedback.err { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+
+/* Legal 2-Column Layout */
+.legal-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 820px) { .legal-layout { grid-template-columns: 1fr; } }
+.legal-nav {
+  position: sticky;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+}
+.legal-nav-link {
+  display: block;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.legal-nav-link:hover { background: var(--surface-hover); color: var(--text); }
+.legal-nav-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.legal-article { padding: 30px; }
+.legal-section { margin-bottom: 24px; }
+.legal-section:last-of-type { margin-bottom: 0; }
+.legal-section h2 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+.legal-section p { color: var(--text-muted); font-size: 14.5px; line-height: 1.72; }
+
+/* History Table Rows */
+.history-table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+  transition: background-color 140ms ease;
+}
+.history-row:last-child { border-bottom: 0; }
+.history-row:hover { background: var(--surface-hover); }
+.history-main {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  flex: 1;
+  cursor: pointer;
+}
+.history-title { font-family: var(--font-display); font-weight: 600; font-size: 14.5px; color: var(--text); }
+.history-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.history-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+@media (max-width: 640px) {
+  .history-row { flex-direction: column; align-items: flex-start; }
+  .history-actions { width: 100%; justify-content: flex-end; }
+}
+
+/* =========================================================================
+   ARCHITECTURAL FOOTER (SCREENSHOTS 1 & 2 PARITY + CELESTIAL THEME TOGGLE)
+   ========================================================================= */
+.site-footer {
+  margin-top: auto;
+  padding: 20px 24px 36px;
+}
+@media (max-width: 640px) { .site-footer { padding: 16px 16px 32px; } }
+.footer-container {
+  max-width: 1320px;
+  margin: 0 auto;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.footer-col {
+  padding: 34px 36px;
+  border-right: 1px solid var(--line);
+}
+.footer-col:last-child { border-right: 0; }
+.footer-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: var(--text-muted);
+  margin-bottom: 22px;
+}
+.footer-heading .num { color: var(--accent); font-weight: 600; }
+.footer-heading .rule { width: 22px; height: 1px; background: var(--line-strong); }
+.footer-link-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.footer-link {
+  font-size: 15px;
+  color: var(--text);
+  opacity: 0.88;
+  transition: opacity 150ms ease, color 150ms ease, transform 150ms ease;
+  display: inline-block;
+  width: fit-content;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+}
+.footer-link:hover {
+  opacity: 1;
+  color: var(--accent-hover);
+  transform: translateX(3px);
+}
+
+@media (max-width: 860px) {
+  .footer-grid { grid-template-columns: 1fr; }
+  .footer-col {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 28px 24px;
+  }
+  .footer-col:last-child { border-bottom: 0; }
+}
+
+/* Bottom Strip (Screenshot 1 Parity) */
+.footer-bottom {
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+.footer-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.cookie-link-btn {
+  background: none;
+  border: 0;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 0;
+  transition: color 150ms ease;
+}
+.cookie-link-btn:hover { color: var(--text); }
+.ctrl-sep { color: var(--line-strong); }
+.theme-control-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Animated Celestial Night/Day Theme Switch (Screenshot 1) */
+.celestial-switch {
+  position: relative;
+  width: 68px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  background: linear-gradient(135deg, #0b1433 0%, #1b2b68 60%, #243b8c 100%);
+  cursor: pointer;
+  overflow: hidden;
+  padding: 0;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+  transition: background 380ms ease, border-color 300ms ease, box-shadow 300ms ease;
+}
+.celestial-switch:hover { border-color: rgba(147, 197, 253, 0.7); }
+.celestial-switch.is-light {
+  background: linear-gradient(135deg, #38bdf8 0%, #7dd3fc 65%, #bae6fd 100%);
+  border-color: rgba(56, 189, 248, 0.55);
+  box-shadow: inset 0 2px 6px rgba(14, 116, 144, 0.2);
+}
+
+/* Starfield Layer (Dark mode) */
+.celestial-stars {
+  position: absolute;
+  inset: 0;
+  transition: opacity 320ms ease, transform 360ms ease;
+  opacity: 1;
+}
+.celestial-switch.is-light .celestial-stars { opacity: 0; transform: translateY(-6px); }
+.celestial-stars span {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+}
+.celestial-stars .s1 { width: 2.5px; height: 2.5px; top: 9px; left: 11px; opacity: 0.95; }
+.celestial-stars .s2 { width: 1.5px; height: 1.5px; top: 18px; left: 19px; opacity: 0.75; }
+.celestial-stars .s3 { width: 2px; height: 2px; top: 11px; left: 26px; opacity: 0.85; }
+.celestial-stars .s4 { width: 1.5px; height: 1.5px; top: 24px; left: 12px; opacity: 0.65; }
+.celestial-stars .s5 { width: 1.5px; height: 1.5px; top: 23px; left: 28px; opacity: 0.55; }
+
+/* Cloud Layer (Light mode) */
+.celestial-clouds {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 320ms ease, transform 360ms ease;
+}
+.celestial-switch.is-light .celestial-clouds { opacity: 1; transform: translateY(0); }
+.celestial-clouds .c1 {
+  position: absolute;
+  width: 22px;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  bottom: 6px;
+  right: 9px;
+}
+.celestial-clouds .c2 {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  bottom: 8px;
+  right: 14px;
+}
+
+/* Sliding Moon / Sun Orb */
+.celestial-orb {
+  position: absolute;
+  top: 5px;
+  left: 37px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  transition: left 360ms cubic-bezier(0.34, 1.4, 0.64, 1), transform 360ms ease;
+}
+.celestial-switch.is-light .celestial-orb {
+  left: 6px;
+  transform: rotate(90deg);
+}
+.orb-moon { display: block; color: #f8fafc; filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.55)); }
+.orb-sun { display: none; color: #fef08a; filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.85)); }
+.celestial-switch.is-light .orb-moon { display: none; }
+.celestial-switch.is-light .orb-sun { display: block; }
+
+/* =========================================================================
+   MODALS: COMMAND PALETTE, BLUEPRINT, COOKIE SETTINGS
+   ========================================================================= */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 5, 10, 0.76);
+  backdrop-filter: blur(10px);
+  z-index: 100;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 76px 16px 24px;
+}
+.modal-overlay.open { display: flex; }
+.palette {
+  width: 100%;
+  max-width: 640px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: fadeSlideUp 150ms ease-out both;
+}
+.palette-search-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-subtle);
+}
+.palette-search-box input {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font-size: 15.5px;
+  color: var(--text);
+}
+.palette-list { max-height: 410px; overflow-y: auto; padding: 8px; }
+.palette-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color 110ms ease;
+}
+.palette-item:hover, .palette-item.selected { background: var(--accent-soft); }
+.palette-item-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-family: var(--font-mono);
+  color: var(--accent);
+  flex: none;
+}
+.palette-item-text { flex: 1; min-width: 0; }
+.palette-item-text b { display: block; font-size: 14px; font-weight: 600; color: var(--text); }
+.palette-item-text small { color: var(--text-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.palette-item-mod { font-family: var(--font-mono); font-size: 11px; color: var(--text-subtle); flex: none; }
+.palette-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 18px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.blueprint-modal { max-width: 820px; max-height: 84vh; overflow-y: auto; padding: 28px; }
+.code-block {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-x: auto;
+  margin: 12px 0;
+  color: var(--text);
+  white-space: pre;
+}
+
+/* Cookie Modal Rows */
+.cookie-modal-box { max-width: 520px; padding: 28px; }
+.cookie-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cookie-row:last-of-type { border-bottom: 0; }
+.cookie-row b { display: block; font-size: 14px; margin-bottom: 2px; }
+.cookie-row small { color: var(--text-muted); font-size: 12.5px; line-height: 1.45; display: block; }
+.switch-check {
+  width: 40px;
+  height: 22px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Toast Feedback */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  z-index: 120;
+  display: none;
+}
 </style>
 </head>
 <body>
-<header><a href="#"><span class="logo">P</span>PDF Studio</a><span>Files never leave your device</span></header>
-<main id="app"></main>
-<footer>All processing happens in your browser. No uploads, no accounts.</footer>
 
+<!-- =========================================================================
+     HEADER — 3-ZONE MINIMALIST NAVIGATION BAR
+     ========================================================================= -->
+<header class="site-header">
+  <div class="nav-wrap">
+    <!-- Zone 1: Brand Mark + Wordmark -->
+    <a href="#" class="logo-btn" onclick="event.preventDefault(); goHome();" aria-label="PDF Studio Home">
+      <div class="logo-mark" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
+          <path d="M18 3L31 10.5V25.5L18 33L5 25.5V10.5L18 3Z" stroke="#3b82f6" stroke-width="2" fill="rgba(59,130,246,0.12)"/>
+          <path d="M13 12H20.5C22.7 12 24.5 13.7 24.5 16C24.5 18.3 22.7 20 20.5 20H16V25H13V12ZM16 17.3H20.2C21.1 17.3 21.7 16.7 21.7 16C21.7 15.2 21.1 14.7 20.2 14.7H16V17.3Z" fill="currentColor"/>
+        </svg>
+      </div>
+      <span class="logo-wordmark">pdf<span>studio</span></span>
+    </a>
+
+    <!-- Zone 2: Clean Single-Line Nav Links -->
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a href="#" class="nav-link" data-route="home" onclick="event.preventDefault(); navigateTo('#')">Tools</a>
+      <a href="#history" class="nav-link" data-route="history" onclick="event.preventDefault(); navigateTo('#history')">History</a>
+      <a href="#about" class="nav-link" data-route="about" onclick="event.preventDefault(); navigateTo('#about')">About</a>
+      <a href="#contact" class="nav-link" data-route="contact" onclick="event.preventDefault(); navigateTo('#contact')">Contact</a>
+      <a href="#legal/terms" class="nav-link" data-route="legal" onclick="event.preventDefault(); navigateTo('#legal/terms')">Legal</a>
+    </nav>
+
+    <!-- Zone 3: Primary CTA + Circular Menu Toggle -->
+    <div class="nav-right">
+      <button class="cta-pill" id="header-auth-cta" onclick="navigateTo('#signin')">
+        <span>Sign in</span>
+        <span aria-hidden="true">→</span>
+      </button>
+      <button class="circle-menu-btn" id="menu-toggle-btn" onclick="toggleMobileDrawer()" aria-label="Open navigation menu" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Slide-Down Quick Menu Drawer -->
+  <div class="mobile-drawer" id="mobile-drawer">
+    <div class="mobile-drawer-inner">
+      <div>
+        <div class="drawer-col-title"><span class="idx">01</span><span>WORKSPACE</span></div>
+        <button class="drawer-link" onclick="closeMobileDrawer(); navigateTo('#')">All 120 Tools <span>→</span></button>
+        <button class="drawer-link" onclick="closeMobileDrawer(); openPalette()">Quick Search (⌘K) <span>/</span></button>
+        <button class="drawer-link" onclick="closeMobileDrawer(); navigateTo('#history')">Tool History <span>→</span></button>
+        <button class="drawer-link" onclick="closeMobileDrawer(); openBlueprint()">Architecture Blueprint <span>→</span></button>
+      </div>
+      <div>
+        <div class="drawer-col-title"><span class="idx">02</span><span>COMPANY &amp; ACCOUNT</span></div>
+        <button class="drawer-link" onclick="closeMobileDrawer(); navigateTo('#about')">About PDF Studio <span>→</span></button>
+        <button class="drawer-link" onclick="closeMobileDrawer(); navigateTo('#contact')">Contact Us <span>→</span></button>
+        <button class="drawer-link" onclick="closeMobileDrawer(); navigateTo('#signin')">Sign in (Optional) <span>→</span></button>
+      </div>
+      <div>
+        <div class="drawer-col-title"><span class="idx">03</span><span>LEGAL &amp; PREFERENCES</span></div>
+        <button class="drawer-link" onclick="closeMobileDrawer(); navigateTo('#legal/terms')">Terms of Service <span>→</span></button>
+        <button class="drawer-link" onclick="closeMobileDrawer(); navigateTo('#legal/privacy')">Privacy Policy <span>→</span></button>
+        <button class="drawer-link" onclick="closeMobileDrawer(); openCookieSettings()">Cookie Settings <span>→</span></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="app">
+  <!-- Dynamically mounted by SPA router -->
+</main>
+
+<!-- =========================================================================
+     ARCHITECTURAL NUMBERED FOOTER WITH COBALT-BLUE CORNER BRACKETS
+     ========================================================================= -->
+<footer class="site-footer">
+  <div class="footer-container">
+    <div class="arch-frame">
+      <span class="corner-bl" aria-hidden="true"></span>
+      <span class="corner-br" aria-hidden="true"></span>
+
+      <div class="footer-grid">
+        <!-- 01 — PLATFORM -->
+        <div class="footer-col">
+          <div class="footer-heading">
+            <span class="num">01</span>
+            <span class="rule"></span>
+            <span>PLATFORM</span>
+          </div>
+          <div class="footer-link-list">
+            <a href="#platform/students" class="footer-link" onclick="event.preventDefault(); navigateTo('#platform/students')">For students</a>
+            <a href="#platform/institutions" class="footer-link" onclick="event.preventDefault(); navigateTo('#platform/institutions')">For institutions</a>
+            <a href="#platform/teams" class="footer-link" onclick="event.preventDefault(); navigateTo('#platform/teams')">For teams &amp; developers</a>
+            <a href="#history" class="footer-link" onclick="event.preventDefault(); navigateTo('#history')">Tool history</a>
+          </div>
+        </div>
+
+        <!-- 02 — COMPANY -->
+        <div class="footer-col">
+          <div class="footer-heading">
+            <span class="num">02</span>
+            <span class="rule"></span>
+            <span>COMPANY</span>
+          </div>
+          <div class="footer-link-list">
+            <a href="#about" class="footer-link" onclick="event.preventDefault(); navigateTo('#about')">About</a>
+            <a href="#contact" class="footer-link" onclick="event.preventDefault(); navigateTo('#contact')">Contact</a>
+            <button type="button" class="footer-link" onclick="openBlueprint()">Architecture</button>
+            <a href="#signin" class="footer-link" onclick="event.preventDefault(); navigateTo('#signin')">Sign in (optional)</a>
+          </div>
+        </div>
+
+        <!-- 03 — LEGAL -->
+        <div class="footer-col">
+          <div class="footer-heading">
+            <span class="num">03</span>
+            <span class="rule"></span>
+            <span>LEGAL</span>
+          </div>
+          <div class="footer-link-list">
+            <a href="#legal/terms" class="footer-link" onclick="event.preventDefault(); navigateTo('#legal/terms')">Terms of Service</a>
+            <a href="#legal/privacy" class="footer-link" onclick="event.preventDefault(); navigateTo('#legal/privacy')">Privacy Policy</a>
+            <a href="#legal/cookies" class="footer-link" onclick="event.preventDefault(); navigateTo('#legal/cookies')">Cookie Policy</a>
+            <a href="#legal/refund" class="footer-link" onclick="event.preventDefault(); navigateTo('#legal/refund')">Refund Policy</a>
+            <a href="#legal/acceptable-use" class="footer-link" onclick="event.preventDefault(); navigateTo('#legal/acceptable-use')">Acceptable Use</a>
+            <a href="#legal/grievance" class="footer-link" onclick="event.preventDefault(); navigateTo('#legal/grievance')">Grievance Redressal</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Utility Bar (Screenshot 1 Parity) -->
+    <div class="footer-bottom">
+      <div>© 2026 PDF Studio. All rights reserved.</div>
+      <div class="footer-controls">
+        <button type="button" class="cookie-link-btn" onclick="openCookieSettings()">Cookie settings</button>
+        <span class="ctrl-sep" aria-hidden="true">|</span>
+        <div class="theme-control-wrap">
+          <span>Theme:</span>
+          <button
+            type="button"
+            class="celestial-switch"
+            id="theme-toggle-switch"
+            role="switch"
+            aria-checked="true"
+            aria-label="Toggle dark and light theme"
+            onclick="toggleTheme()"
+          >
+            <span class="celestial-stars" aria-hidden="true">
+              <span class="s1"></span>
+              <span class="s2"></span>
+              <span class="s3"></span>
+              <span class="s4"></span>
+              <span class="s5"></span>
+            </span>
+            <span class="celestial-clouds" aria-hidden="true">
+              <span class="c1"></span>
+              <span class="c2"></span>
+            </span>
+            <span class="celestial-orb" aria-hidden="true">
+              <svg class="orb-moon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+              <svg class="orb-sun" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="12" cy="12" r="6"></circle>
+                <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <line x1="12" y1="1.5" x2="12" y2="3.5"></line>
+                  <line x1="12" y1="20.5" x2="12" y2="22.5"></line>
+                  <line x1="1.5" y1="12" x2="3.5" y2="12"></line>
+                  <line x1="20.5" y1="12" x2="22.5" y2="12"></line>
+                  <line x1="4.6" y1="4.6" x2="6" y2="6"></line>
+                  <line x1="18" y1="18" x2="19.4" y2="19.4"></line>
+                  <line x1="18" y1="6" x2="19.4" y2="4.6"></line>
+                  <line x1="4.6" y1="19.4" x2="6" y2="18"></line>
+                </g>
+              </svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- =========================================================================
+     RAYCAST-STYLE COMMAND PALETTE MODAL (CMD+K / /)
+     ========================================================================= -->
+<div class="modal-overlay" id="palette-modal" onclick="onOverlayClick(event, 'palette-modal')">
+  <div class="palette">
+    <div class="palette-search-box">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--text-muted);flex:none">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" id="palette-input" placeholder="Search 120 tools (PDF, JSON, Regex, Loan, UUID, CSV, SEO)..." autocomplete="off">
+      <button class="btn-ghost-icon" onclick="closePalette()" aria-label="Close search">✕</button>
+    </div>
+    <div class="palette-list" id="palette-results"></div>
+    <div class="palette-footer">
+      <span>↑ ↓ navigate · ↵ open · Esc close</span>
+      <span>10 Modular Engines · 120 Tools</span>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================================
+     ARCHITECTURE BLUEPRINT MODAL
+     ========================================================================= -->
+<div class="modal-overlay" id="blueprint-modal" onclick="onOverlayClick(event, 'blueprint-modal')">
+  <div class="palette blueprint-modal">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
+      <div>
+        <div class="editorial-kicker" style="margin-bottom:8px"><span class="idx">02</span><span class="dash"></span><span>ARCHITECTURE</span></div>
+        <h2 style="font-size:22px;margin-bottom:4px">Modular 1,000-Tool WebAssembly Architecture</h2>
+        <p style="color:var(--text-muted);font-size:13.5px">10 lazy-loaded Rust domain crates, Astro static routing, and optional cloud history sync.</p>
+      </div>
+      <button class="btn-ghost-icon" onclick="closeBlueprint()" aria-label="Close">✕</button>
+    </div>
+
+    <div class="code-block">01. pdf_engine.wasm      (10 live / ~80 target)  · PDF Reader, Merge, Split, Rotate, Delete, Watermark, Sign
+02. image_engine.wasm    (10 live / ~120 target) · Image to Base64, Dimensions, QR Code, Palette, Aspect Ratio
+03. dev_engine.wasm      (18 live / ~150 target) · JSON, JWT, Regex, Base64, Hash, UUID, cURL, SQL, XML, TS
+04. text_engine.wasm     (16 live / ~120 target) · Case, Word Counter, Dedup, Sort, Slug, Markdown, Morse, NATO
+05. calc_engine.wasm     (14 live / ~150 target) · Loan EMI, Compound Interest, BMI, Margin, GST/VAT, Salary
+06. unit_engine.wasm     (14 live / ~120 target) · Length, Mass, Temp, Storage, Speed, Area, REM, HEX, Roman
+07. data_engine.wasm     (12 live / ~80 target)  · CSV/JSON, TSV, Markdown Table, Cron Parser, Mock Data, Flatten
+08. security_engine.wasm (10 live / ~60 target)  · Password Gen, Entropy, ULID, HMAC-SHA256, Base32, Hex, PIN
+09. seo_web_engine.wasm  (10 live / ~60 target)  · Meta/OG Tags, Robots.txt, JSON-LD, Sitemap, UTM, SERP, 301
+10. audio_archive.wasm   (6 live  / ~60 target)  · Tone Gen, WAV Header, Bitrate, BPM, ZIP Inspector, Speech</div>
+
+    <p style="color:var(--text-muted);font-size:13.5px;line-height:1.6">
+      Every tool runs 100% locally inside your browser using three reusable workspace templates—File/Document Canvas, Split Text/Code Editor, and Interactive Form Calculator—with zero file uploads.
+    </p>
+
+    <div style="margin-top:22px;display:flex;justify-content:flex-end">
+      <button class="cta-pill" onclick="closeBlueprint()">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================================
+     COOKIE SETTINGS MODAL
+     ========================================================================= -->
+<div class="modal-overlay" id="cookie-modal" onclick="onOverlayClick(event, 'cookie-modal')">
+  <div class="palette cookie-modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px">
+      <div>
+        <div class="editorial-kicker" style="margin-bottom:6px"><span class="idx">03</span><span class="dash"></span><span>PRIVACY CONTROLS</span></div>
+        <h2 style="font-size:21px">Cookie settings</h2>
+      </div>
+      <button class="btn-ghost-icon" onclick="closeCookieSettings()" aria-label="Close">✕</button>
+    </div>
+
+    <div class="cookie-row">
+      <div>
+        <b>Essential storage</b>
+        <small>Required for core routing, security protections, and optional sign-in sessions. Always active.</small>
+      </div>
+      <input type="checkbox" class="switch-check" checked disabled aria-label="Essential storage always enabled">
+    </div>
+
+    <div class="cookie-row">
+      <div>
+        <b>Preferences &amp; local history</b>
+        <small>Remembers your dark/light theme choice and recent tools opened on this browser.</small>
+      </div>
+      <input type="checkbox" id="cookie-pref-toggle" class="switch-check" checked aria-label="Preferences storage">
+    </div>
+
+    <div class="cookie-row">
+      <div>
+        <b>Performance diagnostics</b>
+        <small>Optional anonymized runtime timing metrics to help keep tools fast.</small>
+      </div>
+      <input type="checkbox" id="cookie-analytics-toggle" class="switch-check" aria-label="Performance diagnostics">
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;flex-wrap:wrap">
+      <button class="btn-outline" onclick="saveCookieSettings(false)">Save preferences</button>
+      <button class="cta-pill" onclick="saveCookieSettings(true)">Accept all</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- PDF-Lib & PDF.js for File/Document Workspace -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<!-- Central 120-Tool Registry & Extended Pages -->
+<script src="/tools-catalog.js"></script>
+<script src="/pages-content.js"></script>
+<!-- Modular Firebase Auth & Firestore Client -->
+<script type="module" src="/firebase-client.js"></script>
+
 <script>
-pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-const {PDFDocument,degrees}=PDFLib;
-const $=s=>document.querySelector(s), app=$("#app");
-const TOOLS=[
- {id:"view",ic:"👁",name:"Read PDF",desc:"Open and read a PDF with zoom and page navigation"},
- {id:"merge",ic:"⊕",name:"Merge PDF",desc:"Combine several PDFs into one, in the order you choose"},
- {id:"split",ic:"✂",name:"Split / Extract",desc:"Pull out pages or ranges into a new PDF"},
- {id:"delete",ic:"🗑",name:"Delete pages",desc:"Remove unwanted pages from a PDF"},
- {id:"rotate",ic:"⟳",name:"Rotate PDF",desc:"Rotate all or selected pages"},
- {id:"img",ic:"🖼",name:"Images to PDF",desc:"Turn JPG and PNG images into a PDF"},
- {id:"sign",ic:"✍",name:"Sign PDF",desc:"Draw or type your signature and place it on any page"},
- {id:"verify",ic:"✔",name:"Verify signature",desc:"Check a digitally signed PDF and get a green tick if it’s unchanged"}
-];
+if (typeof pdfjsLib !== "undefined") {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
 
+/* Global App State */
+let currentCategory = "all";
+let homeSearchQuery = "";
+let activeTool = null;
+let lastOutputText = "";
+let pdfCurrentDoc = null;
+let pdfPage = 1;
+let pdfZoom = 1.0;
+let pdfBytes = null;
+let pdfFileName = "document.pdf";
+let mergeQueue = [];
+let pdfGrayscaleMode = false;
+let toastTimer = null;
 
-function parseRange(s,n){
-  const out=[];
-  for(const part of s.split(",").map(x=>x.trim()).filter(Boolean)){
-    const m=part.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
-    if(!m)throw new Error("Invalid range: "+part);
-    let a=+m[1],b=m[2]?+m[2]:a;
-    if(a<1||b>n||a>b)throw new Error("Pages must be between 1 and "+n);
-    for(let i=a;i<=b;i++)out.push(i-1);
+const $ = (s) => document.querySelector(s);
+const app = $("#app");
+
+/* =========================================================================
+   SPA ROUTER & NAVIGATION
+   ========================================================================= */
+function navigateTo(hash) {
+  const clean = hash.startsWith("#") ? hash : "#" + hash;
+  if (location.hash === clean || (clean === "#" && location.hash === "")) {
+    route();
+  } else {
+    location.hash = clean === "#" ? "" : clean;
   }
-  if(!out.length)throw new Error("Enter at least one page or range, e.g. 1-3, 5");
-  return out;
-}
-function say(el,t,err){el.textContent=t;el.className="msg"+(err?" err":"")}
-async function save(bytes,name,msgEl){
-  try{
-    const blob=new Blob([bytes],{type:"application/pdf"});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement("a");
-    a.href=url;
-    a.download=name;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(()=>{
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    },100);
-    say(msgEl,"Saved "+name+" ✓");
-  }catch(e){
-    say(msgEl,"Couldn’t save: "+(e&&e.message||"unknown error"),true);
-  }
-}
-function dropzone(el,{multiple,accept,onFiles,label}){
-  el.innerHTML=`<div class="drop">${label}<input type="file" hidden ${multiple?"multiple":""} accept="${accept}"></div>`;
-  const d=el.firstChild,inp=d.querySelector("input");
-  d.onclick=()=>inp.click();
-  inp.onchange=()=>{onFiles([...inp.files]);inp.value=""};
-  d.ondragover=e=>{e.preventDefault();d.classList.add("on")};
-  d.ondragleave=()=>d.classList.remove("on");
-  d.ondrop=e=>{e.preventDefault();d.classList.remove("on");onFiles([...e.dataTransfer.files])};
-}
-const base=f=>f.name.replace(/\.[^.]+$/,"");
-
-function home(){
-  app.innerHTML=`<h1>Validate Tamil Nadu<br>e-District certificates</h1>
-  <p class="sub">Check the digital signature on e-Sevai / e-District PDFs against the certificates you trust (CCA India, eMudhra or any other authority), then download a copy with a green tick. Everything runs in your browser, so your documents stay private.</p>
-  <div class="panel" style="text-align:center"><a class="btn" href="#validate" style="display:inline-block;text-decoration:none;font-size:17px;padding:14px 26px">Validate a certificate PDF</a>
-  <p class="msg" style="margin:14px 0 8px">Typical documents: birth, death, community, income, nativity, residence and first-graduate certificates, and building plan approvals.</p>
-  <p class="msg" style="margin:0">Works on any signed PDF, from Indian or international authorities. You add the trusted certificates once; they’re remembered on this device.</p>
-  <p class="msg" style="margin:12px 0 0">Official cross-check: <a href="https://tnedistrict.tn.gov.in/tneda/VerifyCerti.xhtml" target="_blank" rel="noopener" style="color:var(--brand)">TN e-Sevai certificate verification</a> · <a href="https://edistricts.tn.gov.in/revenue/verifyCertificate.html" target="_blank" rel="noopener" style="color:var(--brand)">Revenue certificate verification</a></p></div>
-  <h2 style="margin:30px 0 12px;font-size:18px">More PDF tools</h2><div class="grid">${TOOLS.filter(t=>t.id!=="validate").map(t=>`<a class="card" href="#${t.id}"><div class="ic">${t.ic}</div><b>${t.name}</b><small>${t.desc}</small></a>`).join("")}</div>`;
-}
-function shell(t){
-  app.innerHTML=`<a class="back" href="#">← All tools</a><div class="panel"><h2 style="margin:0 0 4px">${t.name}</h2><p class="sub" style="text-align:left;margin:0 0 16px">${t.desc}</p><div id="dz"></div><div id="ui"></div><div class="msg" id="msg"></div></div>`;
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/* ---------- Viewer ---------- */
-function viewer(t){
-  shell(t);
-  dropzone($("#dz"),{accept:"application/pdf",label:"Drop a PDF here or click to choose",onFiles:async fs=>{
-    const f=fs[0];if(!f)return;
-    try{
-      const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
-      let page=1,zoom=1.2,token=0;
-      $("#ui").innerHTML=`<div class="row"><button class="btn g" id="pv">‹</button>
-      <span>Page <input type="number" id="pn" value="1" min="1" max="${pdf.numPages}" style="width:70px"> of ${pdf.numPages}</span>
-      <button class="btn g" id="nx">›</button><span style="flex:1"></span>
-      <button class="btn g" id="zo">−</button><span id="zl"></span><button class="btn g" id="zi">+</button></div>
-      <div class="stage"><canvas id="cv"></canvas></div>`;
-      const draw=async()=>{
-        const my=++token;$("#zl").textContent=Math.round(zoom/1.2*100)+"%";$("#pn").value=page;
-        const p=await pdf.getPage(page),vp=p.getViewport({scale:zoom*(window.devicePixelRatio||1)});
-        const c=$("#cv");if(my!==token)return;
-        c.width=vp.width;c.height=vp.height;c.style.width=vp.width/(window.devicePixelRatio||1)+"px";
-        await p.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
-      };
-      const go=n=>{page=Math.min(pdf.numPages,Math.max(1,n));draw()};
-      $("#pv").onclick=()=>go(page-1);$("#nx").onclick=()=>go(page+1);
-      $("#pn").onchange=e=>go(+e.target.value||1);
-      $("#zi").onclick=()=>{zoom=Math.min(4,zoom+.2);draw()};
-      $("#zo").onclick=()=>{zoom=Math.max(.4,zoom-.2);draw()};
-      say($("#msg"),f.name+" · "+pdf.numPages+" pages");
-      draw();
-    }catch(e){say($("#msg"),"Couldn’t open that PDF (it may be encrypted or damaged).",true)}
-  }});
+function updateActiveNav(routeKey) {
+  document.querySelectorAll(".nav-link").forEach((el) => {
+    el.classList.toggle("active", el.getAttribute("data-route") === routeKey);
+  });
 }
 
-/* ---------- Merge ---------- */
-function merge(t){
-  shell(t);let files=[];
-  const render=()=>{
-    $("#ui").innerHTML=`<ul class="files">${files.map((f,i)=>`<li><span>${f.name}</span>
-    <button data-u="${i}">↑</button><button data-d="${i}">↓</button><button data-x="${i}">✕</button></li>`).join("")}</ul>
-    <div class="row"><button class="btn" id="go" ${files.length<2?"disabled":""}>Merge ${files.length} PDFs</button></div>`;
-    $("#ui").onclick=e=>{
-      const b=e.target.closest("button");if(!b)return;
-      const sw=(i,j)=>{if(j<0||j>=files.length)return;[files[i],files[j]]=[files[j],files[i]]};
-      if(b.dataset.u)sw(+b.dataset.u,+b.dataset.u-1);
-      if(b.dataset.d)sw(+b.dataset.d,+b.dataset.d+1);
-      if(b.dataset.x)files.splice(+b.dataset.x,1);
-      if(b.dataset.u||b.dataset.d||b.dataset.x)render();
-    };
-    const go=$("#go");if(go)go.onclick=async()=>{
-      try{
-        say($("#msg"),"Merging…");
-        const out=await PDFDocument.create();
-        for(const f of files){
-          const src=await PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true});
-          (await out.copyPages(src,src.getPageIndices())).forEach(p=>out.addPage(p));
-        }
-        await save(await out.save(),"merged.pdf",$("#msg"));
-      }catch(e){say($("#msg"),"Merge failed: "+e.message,true)}
-    };
-  };
-  dropzone($("#dz"),{multiple:true,accept:"application/pdf",label:"Drop PDFs here or click to choose (add as many as you like)",onFiles:fs=>{files=files.concat(fs.filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)));render()}});
-  render();
-}
+function route() {
+  const hash = location.hash.replace(/^#/, "").trim();
+  closeMobileDrawer();
 
-/* ---------- Split / Delete / Rotate (single-file page ops) ---------- */
-function pageOp(t){
-  shell(t);
-  dropzone($("#dz"),{accept:"application/pdf",label:"Drop a PDF here or click to choose",onFiles:async fs=>{
-    const f=fs[0];if(!f)return;
-    try{
-      const src=await PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true}),n=src.getPageCount();
-      const ph=t.id==="rotate"?"All pages (or e.g. 1-3, 5)":"e.g. 1-3, 5, 8";
-      $("#ui").innerHTML=`<div class="row"><input type="text" id="rg" placeholder="${ph}">
-      ${t.id==="rotate"?`<select id="ang"><option value="90">90° right</option><option value="180">180°</option><option value="270">90° left</option></select>`:""}
-      <button class="btn" id="go">${t.id==="split"?"Extract pages":t.id==="delete"?"Delete pages":"Rotate"}</button></div>`;
-      say($("#msg"),f.name+" · "+n+" pages");
-      $("#go").onclick=async()=>{
-        try{
-          const txt=$("#rg").value.trim();
-          const idx=t.id==="rotate"&&!txt?[...Array(n).keys()]:parseRange(txt,n);
-          let out,name;
-          if(t.id==="split"){
-            out=await PDFDocument.create();(await out.copyPages(src,idx)).forEach(p=>out.addPage(p));name=base(f)+"-extract.pdf";
-          }else if(t.id==="delete"){
-            if(new Set(idx).size>=n)throw new Error("You can’t delete every page.");
-            out=await PDFDocument.load(await src.save());[...new Set(idx)].sort((a,b)=>b-a).forEach(i=>out.removePage(i));name=base(f)+"-edited.pdf";
-          }else{
-            out=await PDFDocument.load(await src.save());const a=+$("#ang").value;
-            idx.forEach(i=>{const p=out.getPage(i);p.setRotation(degrees((p.getRotation().angle+a)%360))});name=base(f)+"-rotated.pdf";
-          }
-          await save(await out.save(),name,$("#msg"));
-        }catch(e){say($("#msg"),e.message,true)}
-      };
-    }catch(e){say($("#msg"),"Couldn’t read that PDF (it may be damaged).",true)}
-  }});
-}
-
-/* ---------- Images to PDF ---------- */
-function img(t){
-  shell(t);let files=[];
-  const render=()=>{
-    $("#ui").innerHTML=`<ul class="files">${files.map((f,i)=>`<li><span>${f.name}</span><button data-u="${i}">↑</button><button data-d="${i}">↓</button><button data-x="${i}">✕</button></li>`).join("")}</ul>
-    <div class="row"><button class="btn" id="go" ${files.length?"":"disabled"}>Create PDF</button></div>`;
-    $("#ui").onclick=e=>{
-      const b=e.target.closest("button");if(!b)return;
-      const sw=(i,j)=>{if(j<0||j>=files.length)return;[files[i],files[j]]=[files[j],files[i]]};
-      if(b.dataset.u)sw(+b.dataset.u,+b.dataset.u-1);
-      if(b.dataset.d)sw(+b.dataset.d,+b.dataset.d+1);
-      if(b.dataset.x)files.splice(+b.dataset.x,1);
-      if(b.dataset.u||b.dataset.d||b.dataset.x)render();
-    };
-    const go=$("#go");if(go)go.onclick=async()=>{
-      try{
-        say($("#msg"),"Creating PDF…");
-        const out=await PDFDocument.create();
-        for(const f of files){
-          const b=await f.arrayBuffer();
-          const im=/png$/i.test(f.type)?await out.embedPng(b):await out.embedJpg(b);
-          out.addPage([im.width,im.height]).drawImage(im,{x:0,y:0,width:im.width,height:im.height});
-        }
-        await save(await out.save(),"images.pdf",$("#msg"));
-      }catch(e){say($("#msg"),"Only JPG and PNG images are supported. ("+e.message+")",true)}
-    };
-  };
-  dropzone($("#dz"),{multiple:true,accept:"image/jpeg,image/png",label:"Drop JPG or PNG images here or click to choose",onFiles:fs=>{files=files.concat(fs.filter(f=>/^image\/(jpeg|png)$/.test(f.type)));render()}});
-  render();
-}
-
-/* ---------- Sign (visual e-signature) ---------- */
-function sign(t){
-  shell(t);
-  dropzone($("#dz"),{accept:"application/pdf",label:"Drop a PDF to sign",onFiles:async fs=>{
-    const f=fs[0];if(!f)return;
-    try{
-      const src=await PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true}),n=src.getPageCount();
-      $("#ui").innerHTML=`<p class="msg">Draw your signature below, or type your name.</p>
-      <canvas id="sg" width="500" height="160" style="width:100%;max-width:500px;touch-action:none;border:1px solid var(--line);cursor:crosshair"></canvas>
-      <div class="row"><input type="text" id="tn" placeholder="…or type your name"><button class="btn g" id="cl">Clear</button></div>
-      <div class="row"><label>Page <input type="number" id="pg" value="${n}" min="1" max="${n}" style="width:70px"></label>
-      <select id="pos"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="bc">Bottom centre</option><option value="tr">Top right</option></select>
-      <label><input type="checkbox" id="st" checked> Add date</label></div>
-      <div class="row"><button class="btn" id="go">Sign PDF</button></div>`;
-      say($("#msg"),"This adds a visible electronic signature. It isn’t a certificate-based digital signature.");
-      const c=$("#sg"),x=c.getContext("2d");let d=false,ink=false;
-      x.lineWidth=3;x.lineCap="round";x.strokeStyle="#0b1f6b";
-      const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
-      c.onpointerdown=e=>{d=true;c.setPointerCapture(e.pointerId);const[a,b]=pt(e);x.beginPath();x.moveTo(a,b)};
-      c.onpointermove=e=>{if(!d)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke();ink=true;$("#tn").value=""};
-      c.onpointerup=()=>{d=false};
-      $("#cl").onclick=()=>{x.clearRect(0,0,c.width,c.height);ink=false;$("#tn").value=""};
-      $("#tn").oninput=e=>{x.clearRect(0,0,c.width,c.height);ink=!!e.target.value;x.font='italic 64px "Brush Script MT","Segoe Script",cursive';x.fillStyle="#0b1f6b";x.textBaseline="middle";x.fillText(e.target.value,16,80,468)};
-      $("#go").onclick=async()=>{
-        try{
-          if(!ink)throw new Error("Draw or type a signature first.");
-          const pi=+$("#pg").value-1;if(!(pi>=0&&pi<n))throw new Error("Page must be 1–"+n);
-          const out=await PDFDocument.load(await src.save());
-          const png=await out.embedPng(c.toDataURL("image/png"));
-          const p=out.getPage(pi),{width:W,height:H}=p.getSize();
-          const w=Math.min(180,W*.4),h=w*png.height/png.width,m=36,pos=$("#pos").value;
-          const X=pos[1]==="l"?m:pos[1]==="c"?(W-w)/2:W-w-m,Y=pos[0]==="t"?H-h-m-14:m+14;
-          p.drawImage(png,{x:X,y:Y,width:w,height:h});
-          if($("#st").checked){const ft=await out.embedFont(PDFLib.StandardFonts.Helvetica);p.drawText("Signed "+new Date().toLocaleDateString(),{x:X,y:Y-11,size:8,font:ft,color:PDFLib.rgb(.35,.35,.35)})}
-          await save(await out.save(),base(f)+"-signed.pdf",$("#msg"));
-        }catch(e){say($("#msg"),e.message,true)}
-      };
-    }catch(e){say($("#msg"),"Couldn’t read that PDF (it may be damaged).",true)}
-  }});
-}
-
-/* ---------- Verify digital signatures ---------- */
-const hex2b=s=>{s=s.replace(/[^0-9a-f]/gi,"");const o=new Uint8Array(s.length>>1);for(let i=0;i<o.length;i++)o[i]=parseInt(s.substr(i*2,2),16);return o};
-const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
-function find(b,pat,from=0){o:for(let i=from;i<=b.length-pat.length;i++){for(let j=0;j<pat.length;j++)if(b[i+j]!==pat[j])continue o;return i}return -1}
-function cnNames(b){
-  const r=[];let i=0;
-  while((i=find(b,[6,3,0x55,4,3],i))>=0){
-    const tag=b[i+5],len=b[i+6],v=b.slice(i+7,i+7+len);
-    if(len<128)r.push(new TextDecoder(tag===0x1e?"utf-16be":"utf-8").decode(v));
-    i+=5;
-  }
-  return r;
-}
-function digestOf(cms){
-  const i=find(cms,[6,9,0x2a,0x86,0x48,0x86,0xf7,0x0d,1,9,4]);if(i<0)return null;
-  let j=i+11;if(cms[j]!==0x31)return null;
-  j+=cms[j+1]>=0x80?2+(cms[j+1]&0x7f):2;
-  if(cms[j]!==4)return null;
-  return cms.slice(j+2,j+2+cms[j+1]);
-}
-async function checkSigs(bytes){
-  const txt=new TextDecoder("latin1").decode(bytes),re=/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g,res=[];
-  let m;
-  while((m=re.exec(txt))){
-    const [a,b,c,d]=m.slice(1).map(Number),r={};
-    try{
-      if(a!==0||b>c||c+d>bytes.length)throw new Error("Malformed signature range");
-      const cms=hex2b(txt.slice(b,c));
-      const signed=new Uint8Array(b+d);signed.set(bytes.subarray(a,a+b));signed.set(bytes.subarray(c,c+d),b);
-      const want=digestOf(cms);if(!want)throw new Error("Couldn’t find the signed digest");
-      const alg={20:"SHA-1",32:"SHA-256",48:"SHA-384",64:"SHA-512"}[want.length];
-      if(!alg)throw new Error("Unknown hash algorithm");
-      const got=new Uint8Array(await crypto.subtle.digest(alg,signed));
-      r.match=same(got,want);r.full=c+d===bytes.length;r.alg=alg;
-      const n=cnNames(cms);r.name=n.length>1?n[1]:n[0]||"Unknown signer";r.issuer=n.length>1?n[0]:"";
-    }catch(e){r.error=e.message}
-    res.push(r);
-  }
-  return res;
-}
-function verify(t){
-  shell(t);
-  dropzone($("#dz"),{accept:"application/pdf",label:"Drop a signed PDF to check it",onFiles:async fs=>{
-    const f=fs[0];if(!f)return;
-    try{
-      const sigs=await checkSigs(new Uint8Array(await f.arrayBuffer()));
-      const card=(cls,ic,h,p)=>`<div class="vr"><div class="tk ${cls}">${ic}</div><div><b>${h}</b>${p}</div></div>`;
-      let html=sigs.length?"":card("na","–","No digital signature found","<p>This PDF has no certificate-based signature to verify.</p>");
-      sigs.forEach((s,i)=>{
-        const who=s.name?`<p>Signer (from certificate): ${s.name.replace(/</g,"&lt;")}${s.issuer?" · Issued by "+s.issuer.replace(/</g,"&lt;"):""}</p>`:"";
-        if(s.error)html+=card("na","?","Signature "+(i+1)+": couldn’t be checked",`<p>${s.error}</p>`);
-        else if(!s.match)html+=card("bd","✕","Signature "+(i+1)+": document was changed",who+"<p>The content no longer matches what was signed.</p>");
-        else if(!s.full)html+=card("wn","!","Signature "+(i+1)+": valid, but content was added later",who+"<p>The signed part is intact, but edits or signatures were appended afterwards.</p>");
-        else html+=card("ok","✓","Signature "+(i+1)+": document unchanged since signing",who+`<p>Integrity check passed (${s.alg}).</p>`);
-      });
-      $("#ui").innerHTML=html;
-      say($("#msg"),"The tick confirms the document wasn’t altered after signing. It doesn’t verify the signer’s certificate chain, trust or revocation; use Adobe Acrobat for legal-grade validation.");
-    }catch(e){say($("#msg"),"Couldn’t check that file: "+e.message,true)}
-  }});
-}
-
-/* ---------- Tick stamp & download ---------- */
-TOOLS.push({id:"stamp",ic:"✅",name:"Tick stamp & download",desc:"Add a green tick mark with your name and date, then download. No verification needed"});
-function stamp(t){
-  shell(t);
-  dropzone($("#dz"),{accept:"application/pdf",label:"Drop a PDF here or click to choose",onFiles:async fs=>{
-    const f=fs[0];if(!f)return;
-    try{
-      const buf=await f.arrayBuffer();
-      const src=await PDFDocument.load(buf,{ignoreEncryption:true}),n=src.getPageCount();
-      let warn="";
-      try{if((await checkSigs(new Uint8Array(buf))).length)warn=" This PDF already has a digital signature; adding a stamp will invalidate it."}catch(e){}
-      $("#ui").innerHTML=`<div class="row"><select id="lb"><option>Approved</option><option>Reviewed</option><option>Checked</option><option>Verified by</option></select>
-      <input type="text" id="nm" placeholder="Your name (optional)"></div>
-      <div class="row"><input type="text" id="rg" placeholder="Pages: all (or e.g. 1-3, 5)">
-      <select id="pos"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option></select>
-      <button class="btn" id="go">Add tick &amp; download</button></div>`;
-      say($("#msg"),f.name+" · "+n+" pages. This adds a visible tick mark only; it doesn’t check the document or create a digital signature."+warn);
-      $("#go").onclick=async()=>{
-        try{
-          const txt=$("#rg").value.trim(),idx=txt?parseRange(txt,n):[...Array(n).keys()];
-          const out=await PDFDocument.load(buf,{ignoreEncryption:true});
-          const fb=await out.embedFont(PDFLib.StandardFonts.HelveticaBold),fr=await out.embedFont(PDFLib.StandardFonts.Helvetica);
-          const label=$("#lb").value,nm=$("#nm").value.trim(),pos=$("#pos").value;
-          const sub=(nm?nm+" · ":"")+new Date().toISOString().slice(0,10),r=14,m=30;
-          const green=PDFLib.rgb(.12,.62,.35),white=PDFLib.rgb(1,1,1);
-          for(const i of idx){
-            const p=out.getPage(i),{width:W,height:H}=p.getSize();
-            const tw=Math.max(fb.widthOfTextAtSize(label,11),fr.widthOfTextAtSize(sub,8))+2*r+10;
-            const x0=pos[1]==="l"?m:W-m-tw,y0=pos[0]==="t"?H-m-r:m+r,cx=x0+r,cy=y0;
-            p.drawCircle({x:cx,y:cy,size:r,color:green});
-            const o={thickness:3,color:white,lineCap:PDFLib.LineCapStyle.Round};
-            p.drawLine({start:{x:cx-.45*r,y:cy},end:{x:cx-.1*r,y:cy-.38*r},...o});
-            p.drawLine({start:{x:cx-.1*r,y:cy-.38*r},end:{x:cx+.5*r,y:cy+.4*r},...o});
-            p.drawText(label,{x:cx+r+7,y:cy+2,size:11,font:fb,color:green});
-            p.drawText(sub,{x:cx+r+7,y:cy-9,size:8,font:fr,color:PDFLib.rgb(.35,.35,.35)});
-          }
-          await save(await out.save(),base(f)+"-ticked.pdf",$("#msg"));
-        }catch(e){say($("#msg"),e.message,true)}
-      };
-    }catch(e){say($("#msg"),"Couldn’t read that PDF (it may be damaged).",true)}
-  }});
-}
-
-/* ---------- Indian gov PDF validator (chain to user-supplied CCA certs) ---------- */
-TOOLS.push({id:"validate",ic:"🇮🇳",name:"Validate signed PDF",desc:"Check a signature against any CA certificates you trust (CCA India, eMudhra, EU or others), then download a copy with a green tick only if it passes"});
-const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
-const OID=n=>{const b=n.b.subarray(n.s,n.e);let s=Math.floor(b[0]/40)+"."+b[0]%40,v=0;for(let i=1;i<b.length;i++){v=v*128+(b[i]&127);if(!(b[i]&128)){s+="."+v;v=0}}return s};
-const dn=(b,o=0)=>{const t=b[o];let l=b[o+1],p=o+2;if(l&128){const k=l&127;l=0;for(let i=0;i<k;i++)l=l*256+b[p++]}return{b,t,o,s:p,e:p+l}};
-const kids=n=>{const r=[];let o=n.s;while(o<n.e){const c=dn(n.b,o);if(c.e>n.e)throw new Error("Bad DER");r.push(c);o=c.e}return r};
-const raw=n=>n.b.subarray(n.o,n.e),cont=n=>n.b.subarray(n.s,n.e);
-const tm=n=>{const s=new TextDecoder().decode(cont(n)),g=n.t===0x18,y=g?s.slice(0,4):(+s.slice(0,2)>=50?"19":"20")+s.slice(0,2),r=g?s.slice(4):s.slice(2);return new Date(Date.UTC(+y,+r.slice(0,2)-1,+r.slice(2,4),+r.slice(4,6),+r.slice(6,8),+r.slice(8,10)))};
-const cnOf=n=>{let o="",c="";for(const rdn of kids(n))for(const av of kids(rdn)){const[k,v]=kids(av),id=OID(k),t=new TextDecoder(v.t===0x1e?"utf-16be":"utf-8").decode(cont(v));if(id==="2.5.4.3")c=t;if(id==="2.5.4.10")o=t}return c||o||"(unnamed)"};
-const HS={"1.2.840.113549.1.1.5":"SHA-1","1.2.840.113549.1.1.11":"SHA-256","1.2.840.113549.1.1.12":"SHA-384","1.2.840.113549.1.1.13":"SHA-512"};
-function parseCert(bytes){
-  const c=dn(bytes,0),[tbs,alg,sg]=kids(c),k=kids(tbs),i=k[0].t===0xa0?1:0;
-  const[serial,,issuer,val,subject,spki]=k.slice(i,i+6),v=kids(val);
-  return{der:raw(c),tbs:raw(tbs),sigOid:OID(kids(alg)[0]),sig:cont(sg).subarray(1),serial:raw(serial),issuer:raw(issuer),subject:raw(subject),spki:raw(spki),nb:tm(v[0]),na:tm(v[1]),name:cnOf(subject)};
-}
-function loadCerts(buf){
-  const u=new Uint8Array(buf),t=new TextDecoder("latin1").decode(u);
-  if(t.includes("-----BEGIN"))return[...t.matchAll(/-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----/g)].map(m=>parseCert(Uint8Array.from(atob(m[1].replace(/\s/g,"")),c=>c.charCodeAt(0))));
-  return[parseCert(u)];
-}
-async function rsaOk(spki,hash,data,sig){
-  const k=await crypto.subtle.importKey("spki",spki,{name:"RSASSA-PKCS1-v1_5",hash},false,["verify"]);
-  return crypto.subtle.verify("RSASSA-PKCS1-v1_5",k,sig,data);
-}
-async function validateOne(bytes,txt,range,anchors){
-  const steps=[],add=(ok,t)=>steps.push({ok,t});let name="";
-  try{
-    const[a,b,c,d]=range;
-    if(a!==0||b>c||c+d>bytes.length)throw new Error("Malformed signature range");
-    const cms=hex2b(txt.slice(b,c)),sk=kids(kids(kids(dn(cms,0))[1])[0]);
-    const certsN=sk.find(n=>n.t===0xa0),si=kids(kids(sk[sk.length-1])[0]);
-    if(!certsN)throw new Error("No certificates embedded in the signature");
-    const certs=kids(certsN).filter(n=>n.t===0x30).map(n=>parseCert(raw(n)));
-    if(si[1].t!==0x30)throw new Error("Unsupported signer identifier");
-    const sid=kids(si[1]),H={"1.3.14.3.2.26":"SHA-1","2.16.840.1.101.3.4.2.1":"SHA-256","2.16.840.1.101.3.4.2.2":"SHA-384","2.16.840.1.101.3.4.2.3":"SHA-512"}[OID(kids(si[2])[0])];
-    if(!H)throw new Error("Unsupported hash algorithm");
-    const sa=si[3];if(sa.t!==0xa0)throw new Error("No signed attributes");
-    const sigAlg=OID(kids(si[4])[0]),sig=cont(si[5]);
-    if(!sigAlg.startsWith("1.2.840.113549.1.1.")||sigAlg.endsWith(".10"))throw new Error("Only RSA PKCS#1 signatures are supported by this checker");
-    let md=null,st=null;
-    for(const at of kids(sa)){const[k,v]=kids(at),id=OID(k),val=kids(v)[0];if(id==="1.2.840.113549.1.9.4")md=cont(val);if(id==="1.2.840.113549.1.9.5")st=tm(val)}
-    let stSrc="signer’s own clock";
-    if(!st&&range[4]!=null){const mm=txt.slice(Math.max(0,range[4]-800),range[4]+800).match(/\/M\s*\(D:(\d{14})/);if(mm){const s=mm[1];st=new Date(Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8),+s.slice(8,10),+s.slice(10,12),+s.slice(12,14)));stSrc="PDF signing-date field, not independently proven"}}
-    const signed=new Uint8Array(b+d);signed.set(bytes.subarray(0,b));signed.set(bytes.subarray(c,c+d),b);
-    const dg=new Uint8Array(await crypto.subtle.digest(H,signed));
-    if(!md||!same(dg,md)){add(false,"The file was changed after signing (hash mismatch)");return{steps,valid:false}}
-    add(true,"The file is unchanged since it was signed");
-    if(c+d!==bytes.length&&!bytes.subarray(c+d).every(x=>x<=32)){add(false,"Content was added after the signature and is not covered by it");return{steps,valid:false}}
-    add(true,"The signature covers the whole document");
-    const signer=certs.find(x=>same(x.issuer,raw(sid[0]))&&same(x.serial,raw(sid[1])));
-    if(!signer){add(false,"The signer’s certificate isn’t embedded in the PDF");return{steps,valid:false}}
-    name=signer.name;
-    const attrs=Uint8Array.from(raw(sa));attrs[0]=0x31;
-    if(!await rsaOk(signer.spki,H,attrs,sig)){add(false,"The signature value doesn’t match the signer’s certificate");return{steps,valid:false,name}}
-    add(true,"The signature was made with the signer’s certificate key");
-    const roots=anchors.filter(x=>same(x.subject,x.issuer)),pool=[...certs,...anchors],when=st||new Date(),path=[signer];let cur=signer,ok=false;
-    for(let i=0;i<8;i++){
-      if(roots.some(x=>same(x.der,cur.der))){ok=true;break}
-      if(same(cur.subject,cur.issuer))break;
-      const hh=HS[cur.sigOid];let nxt=null;
-      if(hh)for(const x of pool.filter(x=>same(x.subject,cur.issuer)&&!same(x.der,cur.der))){try{if(await rsaOk(x.spki,hh,cur.tbs,cur.sig)){nxt=x;break}}catch(e){}}
-      if(!nxt)break;
-      path.push(nxt);cur=nxt;
+  if (hash.startsWith("tools/")) {
+    const slug = hash.replace("tools/", "");
+    const tool = TOOLS.find((t) => t.id === slug);
+    if (tool) {
+      updateActiveNav("home");
+      renderToolView(tool);
+      return;
     }
-    const chain=path.map(x=>x.name).join(" → ");
-    if(!ok){{const nd=cnOf(dn(cur.issuer,0));add(false,"The certificate chain doesn’t reach a root you trust, so the signer’s identity isn’t established: "+chain+(same(cur.subject,cur.issuer)?". Add the root certificate “"+cur.name+"” to your trusted list.":". Missing: the certificate of “"+nd+"”, and the CAs above it up to the root."));return{steps,valid:false,genuine:true,name}}}
-    add(true,"The certificate chain reaches a certificate you trust: "+chain);
-    const bad=path.find(x=>when<x.nb||when>x.na);
-    if(bad){add(false,"Certificate “"+bad.name+"” wasn’t valid at the signing time");return{steps,valid:false,name}}
-    add(true,"All certificates were valid at signing time "+(st?"("+st.toISOString().slice(0,10)+", from the "+stSrc+")":"(none recorded, so today was used)"));
-    add(null,"Revocation (CRL/OCSP) was not checked");
-    return{steps,valid:true,name,signed:st?st.toISOString().slice(0,10):""};
-  }catch(e){add(false,"Couldn’t complete the check: "+e.message);return{steps,valid:false,name}}
-}
-async function tickCopy(bytes,res){
-  const pdf=await pdfjsLib.getDocument({data:bytes.slice()}).promise;
-  if(pdf.numPages>50)throw new Error("Verified copies are limited to 50 pages.");
-  const out=await PDFDocument.create(),fb=await out.embedFont(PDFLib.StandardFonts.HelveticaBold),fr=await out.embedFont(PDFLib.StandardFonts.Helvetica);
-  const g=PDFLib.rgb(.12,.62,.35),w=PDFLib.rgb(1,1,1),S=1.6,nm=(res[0].name||"").replace(/[^\x20-\x7e]/g,"");
-  for(let i=1;i<=pdf.numPages;i++){
-    const p=await pdf.getPage(i),vp=p.getViewport({scale:S}),c=document.createElement("canvas");
-    c.width=vp.width;c.height=vp.height;const cx=c.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,c.width,c.height);
-    await p.render({canvasContext:cx,viewport:vp}).promise;
-    const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.9)),jpg=await out.embedJpg(await blob.arrayBuffer());
-    const W=vp.width/S,H=vp.height/S,pg=out.addPage([W,H]);pg.drawImage(jpg,{x:0,y:0,width:W,height:H});
-    const r=11,x=24+r,y=24+r,o={thickness:2.4,color:w,lineCap:PDFLib.LineCapStyle.Round};
-    pg.drawCircle({x,y,size:r,color:g});
-    pg.drawLine({start:{x:x-.45*r,y},end:{x:x-.1*r,y:y-.38*r},...o});pg.drawLine({start:{x:x-.1*r,y:y-.38*r},end:{x:x+.5*r,y:y+.4*r},...o});
-    pg.drawText("Signature valid",{x:x+r+6,y:y+2,size:9,font:fb,color:g});
-    pg.drawText((nm?nm.slice(0,60)+" · ":"")+(res[0].signed?"signed "+res[0].signed+", ":"")+"checked "+new Date().toISOString().slice(0,10),{x:x+r+6,y:y-8,size:7,font:fr,color:PDFLib.rgb(.35,.35,.35)});
   }
-  const hex=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(v=>v.toString(16).padStart(2,"0")).join("");
-  out.setSubject("Verified display copy (image). Original file SHA-256: "+hex);
-  return out.save();
-}
-async function tickCopyVec(bytes,res,weak){
-  const src=await PDFDocument.load(bytes),out=await PDFDocument.create(),N=PDFLib.PDFName,A=N.of("Annots");
-  const pages=await out.copyPages(src,src.getPageIndices());
-  const fb=await out.embedFont(PDFLib.StandardFonts.HelveticaBold),fr=await out.embedFont(PDFLib.StandardFonts.Helvetica);
-  const g=weak?PDFLib.rgb(.85,.6,0):PDFLib.rgb(.12,.62,.35),w=PDFLib.rgb(1,1,1),nm=(res[0].name||"").replace(/[^\x20-\x7e]/g,"");
-  const tk=(pg,x,y,r)=>{const o={thickness:r/5,color:w,lineCap:PDFLib.LineCapStyle.Round};pg.drawCircle({x,y,size:r,color:g});pg.drawLine({start:{x:x-.45*r,y},end:{x:x-.1*r,y:y-.38*r},...o});pg.drawLine({start:{x:x-.1*r,y:y-.38*r},end:{x:x+.5*r,y:y+.4*r},...o})};
-  const isSig=d=>{try{const f=d.get(N.of("FT"))||d.lookup(N.of("Parent")).get(N.of("FT"));return !!f&&f.toString()==="/Sig"}catch(e){return false}};
-  for(const pg of pages){
-    const an=pg.node.lookup(A);
-    if(an&&an.size){const keep=[];for(let i=0;i<an.size();i++){const ref=an.get(i),d=pg.node.context.lookup(ref);if(isSig(d)){try{const rc=d.lookup(N.of("Rect"),PDFLib.PDFArray).asArray().map(n=>pg.node.context.lookup(n).asNumber()),h=Math.abs(rc[3]-rc[1]);if(h>6){const rr=Math.min(13,h/2);tk(pg,Math.min(rc[0],rc[2])+rr+3,(rc[1]+rc[3])/2,rr)}}catch(e){}}else keep.push(ref)}pg.node.set(A,out.context.obj(keep))}
-    out.addPage(pg);
-    if(weak){const _d=pg.drawText.bind(pg);pg.drawText=(t,o)=>_d(t==="Signature valid"?"Unchanged since signing":t.includes("checked ")?t+" · signer NOT verified":t,o)}
-    const r=11,x=24+r,y=24+r,o={thickness:2.4,color:w,lineCap:PDFLib.LineCapStyle.Round};
-    pg.drawCircle({x,y,size:r,color:g});
-    pg.drawLine({start:{x:x-.45*r,y},end:{x:x-.1*r,y:y-.38*r},...o});pg.drawLine({start:{x:x-.1*r,y:y-.38*r},end:{x:x+.5*r,y:y+.4*r},...o});
-    pg.drawText("Signature valid",{x:x+r+6,y:y+2,size:9,font:fb,color:g});
-    pg.drawText((nm?nm.slice(0,60)+" · ":"")+(res[0].signed?"signed "+res[0].signed+", ":"")+"checked "+new Date().toISOString().slice(0,10),{x:x+r+6,y:y-8,size:7,font:fr,color:PDFLib.rgb(.35,.35,.35)});
+  if (hash === "history") {
+    activeTool = null;
+    updateActiveNav("history");
+    renderHistoryPage();
+    return;
   }
-  const hex=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(v=>v.toString(16).padStart(2,"0")).join("");
-  out.setSubject("Verified display copy. Original file SHA-256: "+hex);
-  return out.save();
-}
-function validate(t){
-  shell(t);
-  let anchors=[];
-  try{const s=JSON.parse(localStorage.getItem("pdfstudio-trust")||"[]");anchors=s.map(b=>parseCert(Uint8Array.from(atob(b),c=>c.charCodeAt(0))))}catch(e){anchors=[]}
-  $("#dz").insertAdjacentHTML("beforebegin",`<div style="margin-bottom:16px"><b>1 · Trusted certificates (any authority)</b>
-  <p class="msg" style="margin:4px 0 8px">Add the root or authority certificates you trust (CCA India, eMudhra, (n)Code, EU trusted lists, or any other CA) as .cer, .crt or .pem files. Add the full chain: the root (for India, CCA India 2022) plus the CA and Sub-CA certificates. Only self-signed roots are trusted; the others just complete the chain. A tick is given only when the chain ends at a root you added.</p>
-  <div class="row" style="margin:0"><button class="btn g" id="tb">Add certificates</button><input type="file" id="tf" multiple accept=".cer,.crt,.pem,.der" hidden><button class="btn g" id="tc">Clear</button></div>
-  <div class="msg" id="tl"></div></div><b>2 · PDF to validate</b><div style="height:8px"></div>`);
-  const showTrust=()=>{$("#tl").textContent=anchors.length?anchors.length+" trusted certificate(s): "+anchors.map(a=>a.name).join(", "):"No trusted certificates added yet."};
-  const persist=()=>{try{localStorage.setItem("pdfstudio-trust",JSON.stringify(anchors.map(a=>btoa(String.fromCharCode(...a.der)))))}catch(e){}};
-  $("#tb").onclick=()=>$("#tf").click();
-  $("#tc").onclick=()=>{anchors=[];persist();showTrust()};
-  $("#tf").onchange=async e=>{
-    try{for(const f of e.target.files)anchors.push(...loadCerts(await f.arrayBuffer()));persist();showTrust()}
-    catch(x){say($("#msg"),"Couldn’t read a certificate file (use .cer, .crt or .pem).",true)}
-    e.target.value="";
-  };
-  showTrust();
-  dropzone($("#dz"),{accept:"application/pdf",label:"Drop a signed PDF here or click to choose",onFiles:async fs=>{
-    const f=fs[0];if(!f)return;
-    
-    try{
-      say($("#msg"),"Validating…");
-      const bytes=new Uint8Array(await f.arrayBuffer()),txt=new TextDecoder("latin1").decode(bytes);
-      const ranges=[...txt.matchAll(/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g)].map(m=>[...m.slice(1).map(Number),m.index]);
-      if(!ranges.length){$("#ui").innerHTML="";say($("#msg"),"No digital signature found in this PDF (it may be a scan or QR-only document).",true);return}
-      const res=[];for(const r of ranges)res.push(await validateOne(bytes,txt,r,anchors));
-      const all=res.every(r=>r.valid),ic={true:"✓",false:"✕",null:"–"};
-      $("#ui").innerHTML=res.map((r,i)=>`<div class="vr" style="align-items:flex-start"><div class="tk ${r.valid?"ok":r.genuine?"wn":"bd"}">${r.valid?"✓":r.genuine?"!":"✕"}</div><div><b>Signature ${i+1}: ${r.valid?"valid":r.genuine?"genuine, signer not trusted":"not validated"}${r.name?" · "+esc(r.name):""}</b>${r.steps.map(s=>`<p>${ic[s.ok]} ${esc(s.t)}</p>`).join("")}</div></div>`).join("")+(all?`<div class="row"><button class="btn" id="dc">Download verified copy with green tick</button></div>`:res.every(r=>r.genuine||r.valid)?`<div class="row"><button class="btn g" id="dw">Download amber copy: unchanged since signing, signer not verified</button></div>`:"");
-      if(!all&&$("#dw"))$("#dw").onclick=async()=>{try{say($("#msg"),"Preparing copy…");await save(await tickCopyVec(bytes,res,true),base(f)+"-unchanged.pdf",$("#msg"))}catch(e){say($("#msg"),"Couldn’t build the copy: "+e.message,true)}};
-      say($("#msg"),all?"Passed against the certificates you supplied. Revocation isn’t checked. The copy keeps the original pages and text (password-protected files fall back to an image copy), shows the green tick, and isn’t itself signed. Keep the original PDF as the legal record.":"No tick: at least one check failed or the signer isn’t in your trusted list, so no verified copy is offered. Add the issuing authority’s certificate above and try again.",!all);
-      if(all)$("#dc").onclick=async()=>{try{say($("#msg"),"Preparing copy…");await save(await tickCopyVec(bytes,res).catch(()=>tickCopy(bytes,res)),base(f)+"-verified.pdf",$("#msg"))}catch(e){say($("#msg"),"Couldn’t build the copy: "+e.message+" (password-protected PDFs aren’t supported for copies)",true)}};
-    }catch(e){say($("#msg"),"Couldn’t check that file: "+e.message,true)}
-  }});
+  if (hash === "about") {
+    activeTool = null;
+    updateActiveNav("about");
+    renderAboutPage();
+    return;
+  }
+  if (hash === "contact") {
+    activeTool = null;
+    updateActiveNav("contact");
+    renderContactPage();
+    return;
+  }
+  if (hash === "signin") {
+    activeTool = null;
+    updateActiveNav("");
+    renderSignInPage();
+    return;
+  }
+  if (hash.startsWith("platform/")) {
+    activeTool = null;
+    updateActiveNav("");
+    renderPlatformAudiencePage(hash.replace("platform/", ""));
+    return;
+  }
+  if (hash.startsWith("legal/")) {
+    activeTool = null;
+    updateActiveNav("legal");
+    renderLegalPage(hash.replace("legal/", ""));
+    return;
+  }
+
+  activeTool = null;
+  updateActiveNav("home");
+  renderHome();
 }
 
-const VIEWS={view:viewer,merge,split:pageOp,delete:pageOp,rotate:pageOp,img,sign,verify,stamp,validate};
-function route(){
-  const id=location.hash.slice(1),t=TOOLS.find(x=>x.id===id);
-  if(!t)return home();
-  VIEWS[id](t);window.scrollTo(0,0);
+function goHome() {
+  navigateTo("#");
 }
-addEventListener("hashchange",route);route();
+
+function openTool(id) {
+  const tool = TOOLS.find((t) => t.id === id);
+  if (!tool) return;
+  if (typeof recordToolHistory === "function") {
+    recordToolHistory(tool, "Opened workspace");
+  }
+  navigateTo("#tools/" + id);
+}
+
+/* Mobile Quick Drawer */
+function toggleMobileDrawer() {
+  const drawer = $("#mobile-drawer");
+  const btn = $("#menu-toggle-btn");
+  if (!drawer) return;
+  const open = drawer.classList.toggle("open");
+  if (btn) btn.setAttribute("aria-expanded", String(open));
+}
+function closeMobileDrawer() {
+  const drawer = $("#mobile-drawer");
+  const btn = $("#menu-toggle-btn");
+  if (drawer) drawer.classList.remove("open");
+  if (btn) btn.setAttribute("aria-expanded", "false");
+}
+
+/* =========================================================================
+   HOME VIEW & ZERO-PILL TOOL CARDS
+   ========================================================================= */
+function renderToolCardHtml(t) {
+  const tmplLabel = t.ui_template === "file_document"
+    ? "File Workspace"
+    : t.ui_template === "form_calculator"
+      ? "Calculator"
+      : "Split Editor";
+  return `
+    <div class="tool-card" onclick="openTool('${t.id}')" onmousemove="trackCardSpotlight(event, this)">
+      <div class="tool-card-head">
+        <div class="tool-icon">${t.icon}</div>
+        <div>
+          <span class="tool-card-title">${escapeHtml(t.name)}</span>
+          <span class="tool-card-cat">${t.category.toUpperCase()} · ${tmplLabel}</span>
+        </div>
+      </div>
+      <p>${escapeHtml(t.desc)}</p>
+      <div class="tool-card-foot">
+        <span>${t.wasm_module}</span>
+        <span class="tool-card-arrow">Open →</span>
+      </div>
+    </div>
+  `;
+}
+
+function trackCardSpotlight(e, card) {
+  const rect = card.getBoundingClientRect();
+  card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+  card.style.setProperty("--my", `${e.clientY - rect.top}px`);
+}
+
+function renderHome() {
+  document.title = `PDF Studio – ${TOOLS.length} Client-Side WebAssembly Tools`;
+  updateSEO(`PDF Studio – ${TOOLS.length} Client-Side Tools`, "Fast, private client-side PDF, developer, text, calculator, unit, data, security, SEO, and media tools.");
+
+  const catCounts = { all: TOOLS.length };
+  TOOLS.forEach((t) => { catCounts[t.category] = (catCounts[t.category] || 0) + 1; });
+
+  const q = homeSearchQuery.toLowerCase().trim();
+  const filtered = TOOLS.filter((t) => {
+    const matchCat = currentCategory === "all" || t.category === currentCategory;
+    if (!matchCat) return false;
+    if (!q) return true;
+    return t.name.toLowerCase().includes(q) ||
+      t.desc.toLowerCase().includes(q) ||
+      t.category.toLowerCase().includes(q) ||
+      (t.tags && t.tags.some((tag) => tag.toLowerCase().includes(q)));
+  });
+
+  app.innerHTML = `
+    <div class="page-enter">
+      <section class="hero">
+        <div class="editorial-kicker" style="justify-content:center">
+          <span class="idx">01</span>
+          <span class="dash"></span>
+          <span>${TOOLS.length} CLIENT-SIDE TOOLS · 10 MODULAR ENGINES</span>
+        </div>
+        <h1>Precision browser tools.<br><span class="accent-grad">Zero uploads, zero friction.</span></h1>
+        <p>Minimalist workspace for PDFs, code, text, math, units, security, and archives. Everything executes privately on your device—no account required.</p>
+
+        <div class="hero-search-bar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--text-subtle);flex:none">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            id="home-filter-input"
+            value="${escapeHtml(homeSearchQuery)}"
+            placeholder="Filter ${TOOLS.length} tools by name, tag, or engine..."
+            oninput="onHomeFilter(this.value)"
+            autocomplete="off"
+          >
+          <button type="button" class="kbd-shortcut-btn" onclick="openPalette()" title="Open command palette">⌘K / /</button>
+        </div>
+
+        <div class="stats-strip">
+          <span><b>${TOOLS.length}</b> Live Tools</span>
+          <span class="sep">·</span>
+          <span><b>10</b> Modular Crates</span>
+          <span class="sep">·</span>
+          <span><b>100%</b> Local Privacy</span>
+          <span class="sep">·</span>
+          <a href="#history" class="text-link" style="font-size:12px" onclick="event.preventDefault(); navigateTo('#history')">Recent history →</a>
+        </div>
+      </section>
+
+      <div class="filter-bar">
+        <div class="cat-strip" role="tablist" aria-label="Tool categories">
+          ${CATEGORIES.map((c) => `
+            <button type="button" class="cat-btn ${currentCategory === c.id ? "active" : ""}" onclick="setCategory('${c.id}')">
+              ${c.name}<span class="cat-count">${catCounts[c.id] || 0}</span>
+            </button>
+          `).join("")}
+        </div>
+        <div class="result-counter">Showing <b>${filtered.length}</b> / ${TOOLS.length}</div>
+      </div>
+
+      <div class="tools-grid">
+        ${filtered.length
+          ? filtered.map((t) => renderToolCardHtml(t)).join("")
+          : `<div class="arch-card" style="grid-column:1/-1;text-align:center;padding:48px 20px;color:var(--text-muted)">No tools match "${escapeHtml(homeSearchQuery)}". Try another keyword or switch category.</div>`
+        }
+      </div>
+    </div>
+  `;
+}
+
+function onHomeFilter(val) {
+  homeSearchQuery = val;
+  renderHome();
+  const inp = $("#home-filter-input");
+  if (inp) {
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  }
+}
+
+function setCategory(cat) {
+  currentCategory = cat;
+  renderHome();
+}
+
+/* =========================================================================
+   FLEXIBLE UI ROUTING (3 WORKSPACE TEMPLATES)
+   ========================================================================= */
+function renderToolView(tool) {
+  activeTool = tool;
+  document.title = `${tool.name} – PDF Studio`;
+  updateSEO(`${tool.name} – PDF Studio`, tool.desc);
+
+  if (tool.ui_template === "file_document") {
+    renderFileDocumentTemplate(tool);
+  } else if (tool.ui_template === "form_calculator") {
+    renderFormCalculatorTemplate(tool);
+  } else {
+    renderSplitTextTemplate(tool);
+  }
+}
+
+/* -------------------------------------------------------------------------
+   TEMPLATE 1: SPLIT TEXT / CODE WORKSPACE
+   ------------------------------------------------------------------------- */
+function renderSplitTextTemplate(tool) {
+  app.innerHTML = `
+    <div class="tool-view page-enter">
+      <div class="tool-header">
+        <button class="back-btn" onclick="goHome()">← All Tools</button>
+        <div class="tool-meta">
+          <h2>${escapeHtml(tool.name)}</h2>
+          <p>${escapeHtml(tool.desc)}</p>
+        </div>
+        <div class="tool-engine-note">Engine · <b>${tool.wasm_module}</b></div>
+      </div>
+
+      <div class="split-workspace">
+        <div class="panel">
+          <div class="panel-head">
+            <span>Input</span>
+            <div class="panel-actions">
+              <button class="panel-btn" onclick="loadSampleData()">Sample</button>
+              <button class="panel-btn" onclick="clearInput()">Clear</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            ${tool.options && tool.options.length ? `
+              <div class="controls-row">
+                ${tool.options.map((opt) => `
+                  <label>
+                    <span>${opt.label}:</span>
+                    ${opt.type === "select" ? `
+                      <select id="opt-${opt.id}" onchange="triggerExecution()">
+                        ${opt.choices.map((c) => `<option value="${c[0]}">${c[1]}</option>`).join("")}
+                      </select>
+                    ` : opt.type === "number" ? `
+                      <input type="number" id="opt-${opt.id}" value="${opt.value || 1}" oninput="triggerExecution()" style="width:76px">
+                    ` : `
+                      <input type="text" id="opt-${opt.id}" value="${opt.value || ""}" oninput="triggerExecution()" style="flex:1">
+                    `}
+                  </label>
+                `).join("")}
+              </div>
+            ` : ""}
+            <textarea id="tool-input" class="editor-input" placeholder="${escapeHtml(tool.placeholder || "Type or paste input here...")}" spellcheck="false"></textarea>
+          </div>
+          <div class="metrics-bar">
+            <span>Input: <b id="inp-chars">0</b> chars</span>
+            <span>Lines: <b id="inp-lines">0</b></span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span>Real-Time Output</span>
+            <div class="panel-actions">
+              <button class="panel-btn primary" id="copy-btn" onclick="copyOutput()">Copy</button>
+              <button class="panel-btn" onclick="downloadOutput()">Download</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="controls-row" style="color:var(--text-muted);font-size:12px;font-family:var(--font-mono)">
+              <span id="exec-time" style="color:var(--green)">Ready</span>
+            </div>
+            <textarea id="tool-output" class="editor-output" placeholder="Output appears immediately..." readonly spellcheck="false"></textarea>
+          </div>
+          <div class="metrics-bar">
+            <span>Output: <b id="out-chars">0</b> chars</span>
+            <span>Words: <b id="out-words">0</b></span>
+            <span>Size: <b id="out-bytes">0 B</b></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const inp = $("#tool-input");
+  inp.oninput = triggerExecution;
+  if (tool.placeholder) inp.value = tool.placeholder;
+  triggerExecution();
+}
+
+async function triggerExecution() {
+  if (!activeTool) return;
+  const inpEl = $("#tool-input");
+  const outEl = $("#tool-output");
+  const timeEl = $("#exec-time");
+  if (!inpEl || !outEl) return;
+
+  const rawInput = inpEl.value;
+  $("#inp-chars").textContent = rawInput.length;
+  $("#inp-lines").textContent = rawInput ? rawInput.split("\n").length : 0;
+
+  const opts = {};
+  if (activeTool.options) {
+    activeTool.options.forEach((opt) => {
+      const el = $("#opt-" + opt.id);
+      if (el) opts[opt.id] = el.value;
+    });
+  }
+
+  const t0 = performance.now();
+  try {
+    let result = "";
+    if (activeTool.executeAsync) {
+      timeEl.textContent = "Processing...";
+      result = await activeTool.executeAsync(rawInput, opts);
+    } else if (activeTool.execute) {
+      result = await activeTool.execute(rawInput, opts);
+    }
+    result = result === undefined || result === null ? "" : String(result);
+    const elapsed = (performance.now() - t0).toFixed(2);
+
+    outEl.value = result;
+    outEl.style.color = "var(--text)";
+    lastOutputText = result;
+    timeEl.textContent = `Completed in ${elapsed}ms · Local execution`;
+
+    $("#out-chars").textContent = result.length;
+    $("#out-words").textContent = result.trim() ? result.trim().split(/\s+/).length : 0;
+    $("#out-bytes").textContent = formatSize(new TextEncoder().encode(result).length);
+  } catch (err) {
+    outEl.value = "Error:\n" + err.message;
+    outEl.style.color = "var(--amber)";
+    timeEl.textContent = "Check input format";
+  }
+}
+
+/* -------------------------------------------------------------------------
+   TEMPLATE 2: FILE / DOCUMENT WORKSPACE (PDF, IMAGE, WAV, ZIP)
+   ------------------------------------------------------------------------- */
+function renderFileDocumentTemplate(tool) {
+  pdfCurrentDoc = null;
+  pdfPage = 1;
+  pdfZoom = 1.0;
+  pdfBytes = null;
+  mergeQueue = [];
+  pdfGrayscaleMode = tool.id === "pdf-to-grayscale";
+
+  if (tool.id === "image-to-base64" || tool.id === "image-dimensions") {
+    renderImageWorkspace(tool);
+    return;
+  }
+  if (tool.id === "wav-header" || tool.id === "zip-inspector") {
+    renderBinaryInspectorWorkspace(tool);
+    return;
+  }
+  if (tool.id === "pdf-merge") {
+    renderPdfMergeWorkspace(tool);
+    return;
+  }
+
+  let actionPanelHtml = `
+    <b>Extract Pages</b>
+    <label style="font-size:12px;color:var(--text-muted)">
+      Pages / Ranges (e.g. 1-3, 5):
+      <input type="text" id="pdf-range" placeholder="e.g. 1-2" style="width:100%;margin-top:6px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px">
+    </label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="panel-btn primary" onclick="extractPdfPages()">Extract &amp; Download</button>
+      <button class="panel-btn" onclick="downloadLoadedPdf()">Download Full PDF</button>
+    </div>
+  `;
+
+  if (tool.id === "pdf-rotate") {
+    actionPanelHtml = `
+      <b>Rotate PDF Pages</b>
+      <label style="font-size:12px;color:var(--text-muted)">
+        Rotation Angle:
+        <select id="pdf-rotate-angle" style="width:100%;margin-top:6px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px">
+          <option value="90">90° Clockwise</option>
+          <option value="180">180° Upside-Down</option>
+          <option value="270">270° Counter-Clockwise</option>
+        </select>
+      </label>
+      <button class="panel-btn primary" onclick="rotateAndDownloadPdf()">Rotate All &amp; Download</button>
+    `;
+  } else if (tool.id === "pdf-delete-pages") {
+    actionPanelHtml = `
+      <b>Delete Pages from PDF</b>
+      <label style="font-size:12px;color:var(--text-muted)">
+        Pages to Remove (e.g. 2, 4-5):
+        <input type="text" id="pdf-delete-range" placeholder="e.g. 1" style="width:100%;margin-top:6px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px">
+      </label>
+      <button class="panel-btn primary" onclick="deletePagesAndDownloadPdf()">Remove Pages &amp; Download</button>
+    `;
+  } else if (tool.id === "pdf-watermark") {
+    actionPanelHtml = `
+      <b>Diagonal Watermark Stamp</b>
+      <label style="font-size:12px;color:var(--text-muted)">
+        Watermark Text:
+        <input type="text" id="pdf-watermark-text" value="CONFIDENTIAL" style="width:100%;margin-top:6px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px">
+      </label>
+      <button class="panel-btn primary" onclick="watermarkAndDownloadPdf()">Apply Watermark &amp; Download</button>
+    `;
+  } else if (tool.id === "pdf-sign") {
+    actionPanelHtml = `
+      <b>Digital Verification Stamp</b>
+      <label style="font-size:12px;color:var(--text-muted)">
+        Signer Identity:
+        <input type="text" id="pdf-signer-name" value="Verified Digitally" style="width:100%;margin-top:6px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px">
+      </label>
+      <button class="panel-btn primary" onclick="signAndDownloadPdf()">Stamp &amp; Download PDF</button>
+    `;
+  } else if (tool.id === "pdf-metadata-cleaner") {
+    actionPanelHtml = `
+      <b>Sanitize Document Metadata</b>
+      <p style="font-size:12.5px;color:var(--text-muted)">Strips Title, Author, Subject, Creator, Producer, and Keywords before saving.</p>
+      <button class="panel-btn primary" onclick="sanitizeMetadataAndDownloadPdf()">Strip Metadata &amp; Download</button>
+    `;
+  } else if (tool.id === "pdf-to-grayscale") {
+    actionPanelHtml = `
+      <b>Grayscale Preview &amp; Export</b>
+      <p style="font-size:12.5px;color:var(--text-muted)">Canvas preview is rendered in monochrome grayscale mode.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="panel-btn primary" onclick="downloadCurrentCanvasPng()">Download Page PNG</button>
+        <button class="panel-btn" onclick="downloadLoadedPdf()">Download Full PDF</button>
+      </div>
+    `;
+  }
+
+  app.innerHTML = `
+    <div class="tool-view page-enter">
+      <div class="tool-header">
+        <button class="back-btn" onclick="goHome()">← All Tools</button>
+        <div class="tool-meta">
+          <h2>${escapeHtml(tool.name)}</h2>
+          <p>${escapeHtml(tool.desc)}</p>
+        </div>
+        <div class="tool-engine-note">Engine · <b>${tool.wasm_module}</b></div>
+      </div>
+
+      <div class="file-workspace">
+        <div class="panel">
+          <div class="panel-head">
+            <span>Document Controls</span>
+            <span id="pdf-size-badge" class="mono-num" style="color:var(--text-muted);font-size:11.5px">No file</span>
+          </div>
+          <div class="panel-body">
+            <div class="drop-zone" id="pdf-drop">
+              <b>Drop PDF file here</b>
+              <small>or click to select from your device</small>
+              <input type="file" id="pdf-file-input" accept="application/pdf" hidden>
+            </div>
+            <div id="pdf-meta-box" style="display:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;font-family:var(--font-mono);font-size:12px;line-height:1.65"></div>
+            <div id="pdf-extract-box" style="display:none;background:var(--bg-subtle);border:1px solid var(--line);border-radius:10px;padding:14px;flex-direction:column;gap:10px">
+              ${actionPanelHtml}
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span>Interactive PDF Viewer ${pdfGrayscaleMode ? "(Grayscale)" : ""}</span>
+            <div class="panel-actions" id="pdf-nav-bar" style="display:none">
+              <button class="panel-btn" onclick="goPdfPage(-1)">‹</button>
+              <span class="mono-num" style="font-size:12px">Page <b id="pdf-curr-pg">1</b> / <span id="pdf-total-pg">1</span></span>
+              <button class="panel-btn" onclick="goPdfPage(1)">›</button>
+              <button class="panel-btn" onclick="zoomPdf(-0.2)">−</button>
+              <span id="pdf-zoom-val" class="mono-num" style="font-size:12px;min-width:42px;text-align:center">100%</span>
+              <button class="panel-btn" onclick="zoomPdf(0.2)">+</button>
+            </div>
+          </div>
+          <div class="panel-body" style="padding:0">
+            <div class="pdf-viewer-canvas-wrap" id="pdf-canvas-wrap">
+              <div id="pdf-canvas-placeholder" style="color:var(--text-muted);display:grid;place-items:center;min-height:380px;font-size:14px">
+                <span>Upload a PDF to inspect pages and process locally</span>
+              </div>
+              <canvas id="pdf-canvas" style="display:none;${pdfGrayscaleMode ? "filter:grayscale(100%)" : ""}"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const drop = $("#pdf-drop"), inp = $("#pdf-file-input");
+  drop.onclick = () => inp.click();
+  inp.onchange = (e) => { if (e.target.files[0]) loadPdfFile(e.target.files[0]); };
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("dragover"); };
+  drop.ondragleave = () => drop.classList.remove("dragover");
+  drop.ondrop = (e) => {
+    e.preventDefault();
+    drop.classList.remove("dragover");
+    if (e.dataTransfer.files[0]) loadPdfFile(e.dataTransfer.files[0]);
+  };
+}
+
+function renderPdfMergeWorkspace(tool) {
+  app.innerHTML = `
+    <div class="tool-view page-enter">
+      <div class="tool-header">
+        <button class="back-btn" onclick="goHome()">← All Tools</button>
+        <div class="tool-meta">
+          <h2>${escapeHtml(tool.name)}</h2>
+          <p>${escapeHtml(tool.desc)}</p>
+        </div>
+        <div class="tool-engine-note">Engine · <b>${tool.wasm_module}</b></div>
+      </div>
+
+      <div class="file-workspace">
+        <div class="panel">
+          <div class="panel-head">
+            <span>Add PDFs to Merge</span>
+            <span id="merge-count-badge" class="mono-num" style="color:var(--text-muted);font-size:11.5px">0 files</span>
+          </div>
+          <div class="panel-body">
+            <div class="drop-zone" id="merge-drop">
+              <b>Drop multiple PDF files here</b>
+              <small>or click to choose 2 or more PDFs</small>
+              <input type="file" id="merge-file-input" accept="application/pdf" multiple hidden>
+            </div>
+            <label style="font-size:12px;color:var(--text-muted);display:block">
+              Output Filename:
+              <input type="text" id="merge-filename" value="merged-document.pdf" style="width:100%;margin-top:6px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px">
+            </label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="panel-btn primary" onclick="executePdfMerge()">Merge &amp; Download PDF</button>
+              <button class="panel-btn" onclick="clearMergeQueue()">Clear List</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span>Merge Order Queue</span></div>
+          <div class="panel-body" id="merge-list-box">
+            <div style="color:var(--text-muted);padding:32px;text-align:center;font-size:14px">No PDF files queued yet. Drop files on the left to combine them.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const drop = $("#merge-drop"), inp = $("#merge-file-input");
+  drop.onclick = () => inp.click();
+  inp.onchange = (e) => addFilesToMergeQueue([...e.target.files]);
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("dragover"); };
+  drop.ondragleave = () => drop.classList.remove("dragover");
+  drop.ondrop = (e) => {
+    e.preventDefault();
+    drop.classList.remove("dragover");
+    addFilesToMergeQueue([...e.dataTransfer.files]);
+  };
+}
+
+function addFilesToMergeQueue(files) {
+  const pdfs = files.filter((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+  mergeQueue.push(...pdfs);
+  renderMergeQueueList();
+}
+
+function renderMergeQueueList() {
+  const badge = $("#merge-count-badge");
+  const box = $("#merge-list-box");
+  if (badge) badge.textContent = `${mergeQueue.length} file(s)`;
+  if (!box) return;
+  if (!mergeQueue.length) {
+    box.innerHTML = `<div style="color:var(--text-muted);padding:32px;text-align:center;font-size:14px">No PDF files queued yet.</div>`;
+    return;
+  }
+  box.innerHTML = mergeQueue.map((f, idx) => `
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px">
+      <span class="mono-num" style="color:var(--accent);font-weight:700">${idx + 1}.</span>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(f.name)}</span>
+      <span class="mono-num" style="font-size:11.5px;color:var(--text-muted)">${formatSize(f.size)}</span>
+      <button class="panel-btn" onclick="moveMergeItem(${idx}, -1)">↑</button>
+      <button class="panel-btn" onclick="moveMergeItem(${idx}, 1)">↓</button>
+      <button class="panel-btn" onclick="removeMergeItem(${idx})">✕</button>
+    </div>
+  `).join("");
+}
+
+function moveMergeItem(idx, delta) {
+  const target = idx + delta;
+  if (target < 0 || target >= mergeQueue.length) return;
+  const tmp = mergeQueue[idx];
+  mergeQueue[idx] = mergeQueue[target];
+  mergeQueue[target] = tmp;
+  renderMergeQueueList();
+}
+function removeMergeItem(idx) { mergeQueue.splice(idx, 1); renderMergeQueueList(); }
+function clearMergeQueue() { mergeQueue = []; renderMergeQueueList(); }
+
+async function executePdfMerge() {
+  if (mergeQueue.length < 2) {
+    showToast("Add at least 2 PDF files to merge");
+    return;
+  }
+  try {
+    const merged = await PDFLib.PDFDocument.create();
+    for (const file of mergeQueue) {
+      const ab = await file.arrayBuffer();
+      const doc = await PDFLib.PDFDocument.load(ab, { ignoreEncryption: true });
+      const copied = await merged.copyPages(doc, doc.getPageIndices());
+      copied.forEach((p) => merged.addPage(p));
+    }
+    const bytes = await merged.save();
+    let name = ($("#merge-filename")?.value || "merged-document.pdf").trim();
+    if (!name.toLowerCase().endsWith(".pdf")) name += ".pdf";
+    downloadBinary(bytes, name);
+    showToast(`Merged ${mergeQueue.length} PDFs into ${name} ✓`);
+  } catch (err) {
+    showToast("Merge error: " + err.message);
+  }
+}
+
+function renderImageWorkspace(tool) {
+  app.innerHTML = `
+    <div class="tool-view page-enter">
+      <div class="tool-header">
+        <button class="back-btn" onclick="goHome()">← All Tools</button>
+        <div class="tool-meta">
+          <h2>${escapeHtml(tool.name)}</h2>
+          <p>${escapeHtml(tool.desc)}</p>
+        </div>
+        <div class="tool-engine-note">Engine · <b>${tool.wasm_module}</b></div>
+      </div>
+
+      <div class="file-workspace">
+        <div class="panel">
+          <div class="panel-head">
+            <span>Upload Image</span>
+            <span id="img-size-badge" class="mono-num" style="color:var(--text-muted);font-size:11.5px">No image</span>
+          </div>
+          <div class="panel-body">
+            <div class="drop-zone" id="img-drop">
+              <b>Drop PNG, JPG, WebP, or SVG here</b>
+              <small>or click to browse from your device</small>
+              <input type="file" id="img-file-input" accept="image/*" hidden>
+            </div>
+            <div id="img-meta-box" style="display:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;font-family:var(--font-mono);font-size:12px;line-height:1.7"></div>
+            <div id="img-preview-box" style="display:none;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px">
+              <img id="img-preview" style="max-width:100%;max-height:220px;border-radius:6px" alt="Preview">
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span>Base64 Data URL &amp; Inspection Output</span>
+            <div class="panel-actions">
+              <button class="panel-btn primary" onclick="copyImageOutput()">Copy</button>
+              <button class="panel-btn" onclick="downloadOutput()">Download</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <textarea id="tool-output" class="editor-output" placeholder="Drop an image on the left to inspect metadata and generate Base64 Data URL..." readonly spellcheck="false"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const drop = $("#img-drop"), inp = $("#img-file-input");
+  drop.onclick = () => inp.click();
+  inp.onchange = (e) => { if (e.target.files[0]) handleImageFile(e.target.files[0]); };
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("dragover"); };
+  drop.ondragleave = () => drop.classList.remove("dragover");
+  drop.ondrop = (e) => {
+    e.preventDefault();
+    drop.classList.remove("dragover");
+    if (e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
+  };
+}
+
+function handleImageFile(file) {
+  $("#img-size-badge").textContent = formatSize(file.size);
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = reader.result;
+    const img = new Image();
+    img.onload = () => {
+      const ratio = (img.naturalWidth / (img.naturalHeight || 1)).toFixed(3);
+      const meta = $("#img-meta-box");
+      meta.style.display = "block";
+      meta.innerHTML = `
+        <div style="color:var(--accent);font-weight:700;margin-bottom:4px">Image Metadata</div>
+        <div>Filename: <b>${escapeHtml(file.name)}</b></div>
+        <div>Dimensions: <b>${img.naturalWidth} × ${img.naturalHeight} px</b></div>
+        <div>Aspect Ratio: <b>${ratio}:1</b></div>
+        <div>MIME Type: <b>${escapeHtml(file.type || "unknown")}</b></div>
+        <div>File Size: <b>${formatSize(file.size)}</b></div>
+      `;
+      $("#img-preview-box").style.display = "block";
+      $("#img-preview").src = dataUrl;
+
+      const outText = activeTool.id === "image-dimensions"
+        ? `IMAGE INSPECTION REPORT\nFilename:     ${file.name}\nDimensions:   ${img.naturalWidth} x ${img.naturalHeight} px\nMegapixels:   ${((img.naturalWidth * img.naturalHeight) / 1e6).toFixed(2)} MP\nAspect Ratio: ${ratio}:1\nMIME Type:    ${file.type || "unknown"}\nRaw Size:     ${file.size.toLocaleString()} bytes (${formatSize(file.size)})\nBase64 Size:  ${dataUrl.length.toLocaleString()} chars`
+        : dataUrl;
+
+      $("#tool-output").value = outText;
+      lastOutputText = outText;
+      showToast(`Processed ${file.name} ✓`);
+    };
+    img.src = dataUrl;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function copyImageOutput() {
+  if (!lastOutputText) return;
+  await navigator.clipboard.writeText(lastOutputText);
+  showToast("Copied to clipboard ✓");
+}
+
+function renderBinaryInspectorWorkspace(tool) {
+  const isWav = tool.id === "wav-header";
+  app.innerHTML = `
+    <div class="tool-view page-enter">
+      <div class="tool-header">
+        <button class="back-btn" onclick="goHome()">← All Tools</button>
+        <div class="tool-meta">
+          <h2>${escapeHtml(tool.name)}</h2>
+          <p>${escapeHtml(tool.desc)}</p>
+        </div>
+        <div class="tool-engine-note">Engine · <b>${tool.wasm_module}</b></div>
+      </div>
+
+      <div class="file-workspace">
+        <div class="panel">
+          <div class="panel-head">
+            <span>Upload ${isWav ? "WAV Audio" : "ZIP Archive"}</span>
+            <span id="bin-size-badge" class="mono-num" style="color:var(--text-muted);font-size:11.5px">No file</span>
+          </div>
+          <div class="panel-body">
+            <div class="drop-zone" id="bin-drop">
+              <b>Drop ${isWav ? ".wav file" : ".zip archive"} here</b>
+              <small>Parsed 100% locally in memory</small>
+              <input type="file" id="bin-file-input" accept="${isWav ? ".wav,audio/wav" : ".zip,application/zip"}" hidden>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span>Binary Header Inspection Report</span>
+            <div class="panel-actions">
+              <button class="panel-btn primary" onclick="copyImageOutput()">Copy Report</button>
+              <button class="panel-btn" onclick="downloadOutput()">Download</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <textarea id="tool-output" class="editor-output" placeholder="Drop a file on the left to inspect its binary structure..." readonly spellcheck="false"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const drop = $("#bin-drop"), inp = $("#bin-file-input");
+  drop.onclick = () => inp.click();
+  inp.onchange = (e) => { if (e.target.files[0]) inspectBinaryFile(e.target.files[0], isWav); };
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("dragover"); };
+  drop.ondragleave = () => drop.classList.remove("dragover");
+  drop.ondrop = (e) => {
+    e.preventDefault();
+    drop.classList.remove("dragover");
+    if (e.dataTransfer.files[0]) inspectBinaryFile(e.dataTransfer.files[0], isWav);
+  };
+}
+
+async function inspectBinaryFile(file, isWav) {
+  $("#bin-size-badge").textContent = formatSize(file.size);
+  const ab = await file.arrayBuffer();
+  const view = new DataView(ab);
+  const bytes = new Uint8Array(ab);
+  let report = "";
+
+  if (isWav) {
+    if (bytes.length < 44) {
+      report = "Invalid WAV file: shorter than 44-byte RIFF header.";
+    } else {
+      const riff = String.fromCharCode(...bytes.slice(0, 4));
+      const wave = String.fromCharCode(...bytes.slice(8, 12));
+      const audioFmt = view.getUint16(20, true);
+      const channels = view.getUint16(22, true);
+      const sampleRate = view.getUint32(24, true);
+      const byteRate = view.getUint32(28, true);
+      const bitsPerSample = view.getUint16(34, true);
+      const duration = byteRate > 0 ? ((bytes.length - 44) / byteRate).toFixed(2) : "0.00";
+      report = [
+        `WAV / RIFF HEADER INSPECTION`,
+        `Filename:        ${file.name}`,
+        `File Size:       ${formatSize(file.size)} (${file.size.toLocaleString()} bytes)`,
+        `Header Signature:${riff} / ${wave}`,
+        `Audio Format:    ${audioFmt === 1 ? "PCM (Uncompressed)" : "Format #" + audioFmt}`,
+        `Channels:        ${channels} (${channels === 1 ? "Mono" : channels === 2 ? "Stereo" : "Multi-channel"})`,
+        `Sample Rate:     ${sampleRate.toLocaleString()} Hz`,
+        `Bit Depth:       ${bitsPerSample}-bit`,
+        `Byte Rate:       ${(byteRate / 1024).toFixed(1)} KB/s`,
+        `Est. Duration:   ${duration} seconds`
+      ].join("\n");
+    }
+  } else {
+    const entries = [];
+    const dec = new TextDecoder("utf-8", { fatal: false });
+    for (let i = 0; i < bytes.length - 30; i++) {
+      if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x03 && bytes[i + 3] === 0x04) {
+        const compSize = view.getUint32(i + 18, true);
+        const uncompSize = view.getUint32(i + 22, true);
+        const nameLen = view.getUint16(i + 26, true);
+        const extraLen = view.getUint16(i + 28, true);
+        const name = dec.decode(bytes.slice(i + 30, i + 30 + nameLen));
+        entries.push({ name, compSize, uncompSize });
+        i += 29 + nameLen + extraLen + compSize;
+      }
+    }
+    report = `ZIP ARCHIVE EXPLORER\nArchive: ${file.name}\nTotal Size: ${formatSize(file.size)}\nEntries Found: ${entries.length}\n\n` +
+      (entries.length ? entries.map((e, idx) =>
+        `${String(idx + 1).padStart(3, " ")}. ${e.name}\n     Compressed: ${formatSize(e.compSize)} | Uncompressed: ${formatSize(e.uncompSize)}`
+      ).join("\n") : "No standard PKZip local file headers found.");
+  }
+
+  $("#tool-output").value = report;
+  lastOutputText = report;
+  showToast(`Inspected ${file.name} ✓`);
+}
+
+async function loadPdfFile(file) {
+  try {
+    pdfFileName = file.name;
+    const ab = await file.arrayBuffer();
+    pdfBytes = new Uint8Array(ab);
+    $("#pdf-size-badge").textContent = formatSize(file.size);
+
+    const pdfLibDoc = await PDFLib.PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+    const count = pdfLibDoc.getPageCount();
+    const title = pdfLibDoc.getTitle() || "Untitled";
+    const author = pdfLibDoc.getAuthor() || "Unknown";
+
+    const metaBox = $("#pdf-meta-box");
+    metaBox.style.display = "block";
+    metaBox.innerHTML = `
+      <div style="color:var(--accent);font-weight:700;margin-bottom:6px">Document Metadata</div>
+      <div>Title: <b>${escapeHtml(title)}</b></div>
+      <div>Author: <b>${escapeHtml(author)}</b></div>
+      <div>Total Pages: <b>${count}</b></div>
+      <div>Size: <b>${formatSize(file.size)}</b></div>
+    `;
+
+    $("#pdf-extract-box").style.display = "flex";
+    $("#pdf-nav-bar").style.display = "flex";
+    const rangeInp = $("#pdf-range");
+    if (rangeInp) rangeInp.value = count > 1 ? `1-${Math.min(count, 3)}` : "1";
+
+    pdfCurrentDoc = await pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
+    $("#pdf-total-pg").textContent = pdfCurrentDoc.numPages;
+    pdfPage = 1;
+
+    $("#pdf-canvas-placeholder").style.display = "none";
+    $("#pdf-canvas").style.display = "block";
+    renderPdfPage();
+    showToast(`Loaded ${file.name} (${count} pages) ✓`);
+  } catch (err) {
+    showToast("Error reading PDF: " + err.message);
+  }
+}
+
+async function renderPdfPage() {
+  if (!pdfCurrentDoc) return;
+  const page = await pdfCurrentDoc.getPage(pdfPage);
+  const cv = $("#pdf-canvas");
+  const ctx = cv.getContext("2d");
+  const dpr = window.devicePixelRatio || 1;
+  const vp = page.getViewport({ scale: pdfZoom * dpr });
+
+  cv.width = vp.width;
+  cv.height = vp.height;
+  cv.style.width = (vp.width / dpr) + "px";
+  cv.style.height = (vp.height / dpr) + "px";
+
+  $("#pdf-curr-pg").textContent = pdfPage;
+  $("#pdf-zoom-val").textContent = Math.round(pdfZoom * 100) + "%";
+
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+}
+
+function goPdfPage(delta) {
+  if (!pdfCurrentDoc) return;
+  pdfPage = Math.min(pdfCurrentDoc.numPages, Math.max(1, pdfPage + delta));
+  renderPdfPage();
+}
+
+function zoomPdf(delta) {
+  pdfZoom = Math.min(3.0, Math.max(0.5, pdfZoom + delta));
+  renderPdfPage();
+}
+
+function parsePageIndices(rangeStr, maxP) {
+  const out = [];
+  rangeStr.split(",").map((p) => p.trim()).filter(Boolean).forEach((part) => {
+    if (part.includes("-")) {
+      const [s, e] = part.split("-").map(Number);
+      for (let i = s; i <= e; i++) if (i >= 1 && i <= maxP) out.push(i - 1);
+    } else {
+      const p = Number(part);
+      if (p >= 1 && p <= maxP) out.push(p - 1);
+    }
+  });
+  return Array.from(new Set(out));
+}
+
+async function extractPdfPages() {
+  if (!pdfBytes) return;
+  try {
+    const rangeStr = $("#pdf-range").value.trim();
+    const srcDoc = await PDFLib.PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+    const maxP = srcDoc.getPageCount();
+    const pagesToExtract = parsePageIndices(rangeStr, maxP);
+    if (!pagesToExtract.length) throw new Error("Specify valid page numbers between 1 and " + maxP);
+
+    const outDoc = await PDFLib.PDFDocument.create();
+    const copiedPages = await outDoc.copyPages(srcDoc, pagesToExtract);
+    copiedPages.forEach((p) => outDoc.addPage(p));
+    const outBytes = await outDoc.save();
+    downloadBinary(outBytes, pdfFileName.replace(/\.pdf$/i, "") + "-extracted.pdf");
+    showToast(`Extracted ${copiedPages.length} page(s) ✓`);
+  } catch (err) {
+    showToast("Extract error: " + err.message);
+  }
+}
+
+async function rotateAndDownloadPdf() {
+  if (!pdfBytes) return;
+  try {
+    const deg = Number($("#pdf-rotate-angle").value) || 90;
+    const doc = await PDFLib.PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+    doc.getPages().forEach((p) => {
+      const cur = p.getRotation().angle;
+      p.setRotation(PDFLib.degrees((cur + deg) % 360));
+    });
+    const outBytes = await doc.save();
+    downloadBinary(outBytes, pdfFileName.replace(/\.pdf$/i, "") + `-rotated-${deg}.pdf`);
+    showToast(`Rotated all pages by ${deg}° ✓`);
+  } catch (err) {
+    showToast("Rotate error: " + err.message);
+  }
+}
+
+async function deletePagesAndDownloadPdf() {
+  if (!pdfBytes) return;
+  try {
+    const rangeStr = $("#pdf-delete-range").value.trim();
+    const srcDoc = await PDFLib.PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+    const maxP = srcDoc.getPageCount();
+    const toRemove = new Set(parsePageIndices(rangeStr, maxP));
+    const keep = [];
+    for (let i = 0; i < maxP; i++) if (!toRemove.has(i)) keep.push(i);
+    if (!keep.length) throw new Error("Cannot delete all pages of the document");
+
+    const outDoc = await PDFLib.PDFDocument.create();
+    const copied = await outDoc.copyPages(srcDoc, keep);
+    copied.forEach((p) => outDoc.addPage(p));
+    const outBytes = await outDoc.save();
+    downloadBinary(outBytes, pdfFileName.replace(/\.pdf$/i, "") + "-trimmed.pdf");
+    showToast(`Removed ${toRemove.size} page(s) ✓`);
+  } catch (err) {
+    showToast("Delete error: " + err.message);
+  }
+}
+
+async function watermarkAndDownloadPdf() {
+  if (!pdfBytes) return;
+  try {
+    const text = ($("#pdf-watermark-text").value || "CONFIDENTIAL").trim();
+    const doc = await PDFLib.PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+    const font = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+    doc.getPages().forEach((p) => {
+      const { width, height } = p.getSize();
+      p.drawText(text, {
+        x: width * 0.18,
+        y: height * 0.45,
+        size: 46,
+        font,
+        color: PDFLib.rgb(0.65, 0.65, 0.65),
+        opacity: 0.35,
+        rotate: PDFLib.degrees(35)
+      });
+    });
+    const outBytes = await doc.save();
+    downloadBinary(outBytes, pdfFileName.replace(/\.pdf$/i, "") + "-watermarked.pdf");
+    showToast("Watermark applied & downloaded ✓");
+  } catch (err) {
+    showToast("Watermark error: " + err.message);
+  }
+}
+
+async function signAndDownloadPdf() {
+  if (!pdfBytes) return;
+  try {
+    const signer = ($("#pdf-signer-name").value || "Verified Digitally").trim();
+    const doc = await PDFLib.PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+    const font = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+    const stampLine = `DIGITALLY STAMPED: ${signer} | ${new Date().toISOString().split("T")[0]}`;
+    const firstPage = doc.getPages()[0];
+    firstPage.drawText(stampLine, {
+      x: 36,
+      y: 28,
+      size: 11,
+      font,
+      color: PDFLib.rgb(0.06, 0.62, 0.36)
+    });
+    const outBytes = await doc.save();
+    downloadBinary(outBytes, pdfFileName.replace(/\.pdf$/i, "") + "-signed.pdf");
+    showToast("Signature stamp applied ✓");
+  } catch (err) {
+    showToast("Stamp error: " + err.message);
+  }
+}
+
+async function sanitizeMetadataAndDownloadPdf() {
+  if (!pdfBytes) return;
+  try {
+    const doc = await PDFLib.PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+    doc.setTitle("");
+    doc.setAuthor("");
+    doc.setSubject("");
+    doc.setCreator("");
+    doc.setProducer("");
+    doc.setKeywords([]);
+    const outBytes = await doc.save();
+    downloadBinary(outBytes, pdfFileName.replace(/\.pdf$/i, "") + "-sanitized.pdf");
+    showToast("Metadata stripped & downloaded ✓");
+  } catch (err) {
+    showToast("Sanitize error: " + err.message);
+  }
+}
+
+function downloadCurrentCanvasPng() {
+  const cv = $("#pdf-canvas");
+  if (!cv) return;
+  const link = document.createElement("a");
+  link.download = pdfFileName.replace(/\.pdf$/i, "") + `-page-${pdfPage}.png`;
+  link.href = cv.toDataURL("image/png");
+  link.click();
+  showToast(`Saved page ${pdfPage} as PNG ✓`);
+}
+
+function downloadLoadedPdf() {
+  if (pdfBytes) {
+    downloadBinary(pdfBytes, pdfFileName);
+    showToast(`Downloaded ${pdfFileName} ✓`);
+  }
+}
+
+/* -------------------------------------------------------------------------
+   TEMPLATE 3: FORM / CALCULATOR WORKSPACE
+   ------------------------------------------------------------------------- */
+function renderFormCalculatorTemplate(tool) {
+  const fields = tool.fields || tool.inputs || [];
+  app.innerHTML = `
+    <div class="tool-view page-enter">
+      <div class="tool-header">
+        <button class="back-btn" onclick="goHome()">← All Tools</button>
+        <div class="tool-meta">
+          <h2>${escapeHtml(tool.name)}</h2>
+          <p>${escapeHtml(tool.desc)}</p>
+        </div>
+        <div class="tool-engine-note">Engine · <b>${tool.wasm_module}</b></div>
+      </div>
+
+      <div class="calc-workspace">
+        <div class="panel">
+          <div class="panel-head">
+            <span>Parameters</span>
+            <button class="panel-btn" onclick="resetCalculator()">Reset</button>
+          </div>
+          <div class="panel-body form-card">
+            ${fields.map((inp) => `
+              <div class="form-field">
+                <label for="calc-${inp.id}">
+                  <span>${escapeHtml(inp.label)}</span>
+                  ${inp.type === "number" && inp.max ? `<span id="val-badge-${inp.id}" class="mono-num" style="color:var(--accent)">${inp.value}</span>` : ""}
+                </label>
+                ${inp.type === "select" ? `
+                  <select id="calc-${inp.id}" onchange="runCalculator()">
+                    ${inp.choices.map((c) => `<option value="${c[0]}" ${c[0] === inp.value ? "selected" : ""}>${c[1]}</option>`).join("")}
+                  </select>
+                ` : inp.type === "number" ? `
+                  <input type="number" id="calc-${inp.id}" value="${inp.value}" ${inp.min !== undefined ? `min="${inp.min}"` : ""} ${inp.max !== undefined ? `max="${inp.max}"` : ""} step="${inp.step || "any"}" oninput="onCalcSlider('${inp.id}', this.value); runCalculator()">
+                ` : `
+                  <input type="text" id="calc-${inp.id}" value="${escapeHtml(String(inp.value ?? ""))}" oninput="runCalculator()">
+                `}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span>Calculation Summary</span>
+            <div class="panel-actions">
+              <button class="panel-btn primary" onclick="copyCalculatorSummary()">Copy</button>
+              <button class="panel-btn" onclick="downloadOutput()">Download</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="kpi-grid" id="calc-kpis"></div>
+            <textarea id="calc-summary" class="editor-output" style="min-height:220px" readonly spellcheck="false"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  runCalculator();
+}
+
+function onCalcSlider(id, val) {
+  const badge = $(`#val-badge-${id}`);
+  if (badge) {
+    const num = Number(val);
+    badge.textContent = isNaN(num) ? val : num.toLocaleString();
+  }
+}
+
+function runCalculator() {
+  if (!activeTool) return;
+  const computeFn = activeTool.calculate || activeTool.compute;
+  const fields = activeTool.fields || activeTool.inputs || [];
+  if (!computeFn) return;
+
+  const vals = {};
+  fields.forEach((inp) => {
+    const el = $(`#calc-${inp.id}`);
+    if (el) vals[inp.id] = el.value;
+  });
+
+  const res = computeFn(vals) || { kpis: [] };
+  const kpiEl = $("#calc-kpis");
+  const sumEl = $("#calc-summary");
+
+  if (kpiEl && res.kpis) {
+    kpiEl.innerHTML = res.kpis.map((k) => `
+      <div class="kpi-card">
+        <small>${escapeHtml(k.label)}</small>
+        <b>${escapeHtml(String(k.value))}</b>
+      </div>
+    `).join("");
+  }
+
+  const summaryText = res.summary || (res.kpis || []).map((k) => `${k.label}: ${k.value}`).join("\n");
+  if (sumEl) {
+    sumEl.value = summaryText;
+    lastOutputText = summaryText;
+  }
+}
+
+function resetCalculator() {
+  if (activeTool) renderFormCalculatorTemplate(activeTool);
+}
+
+async function copyCalculatorSummary() {
+  if (lastOutputText) {
+    await navigator.clipboard.writeText(lastOutputText);
+    showToast("Summary copied ✓");
+  }
+}
+
+/* =========================================================================
+   DOWNLOAD, CLIPBOARD & TOAST UTILITIES
+   ========================================================================= */
+function downloadBinary(bytes, filename) {
+  const blob = new Blob([bytes], { type: "application/octet-stream" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 100);
+}
+
+function downloadOutput() {
+  if (!lastOutputText) return;
+  const ext = activeTool ? (activeTool.id.includes("json") ? ".json" : activeTool.id.includes("css") ? ".css" : ".txt") : ".txt";
+  const filename = (activeTool ? activeTool.id : "output") + ext;
+  const blob = new Blob([lastOutputText], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 100);
+  showToast(`Downloaded ${filename} ✓`);
+}
+
+async function copyOutput() {
+  const outEl = $("#tool-output");
+  if (!outEl || !outEl.value) return;
+  try {
+    await navigator.clipboard.writeText(outEl.value);
+    showToast("Copied to clipboard ✓");
+    const btn = $("#copy-btn");
+    if (btn) {
+      const old = btn.textContent;
+      btn.textContent = "Copied ✓";
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    }
+  } catch (e) {
+    showToast("Could not copy to clipboard");
+  }
+}
+
+function loadSampleData() {
+  if (!activeTool) return;
+  const inpEl = $("#tool-input");
+  if (inpEl && activeTool.placeholder) {
+    inpEl.value = activeTool.placeholder;
+    triggerExecution();
+  }
+}
+
+function clearInput() {
+  const inpEl = $("#tool-input");
+  if (inpEl) {
+    inpEl.value = "";
+    triggerExecution();
+  }
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+}
+
+function showToast(msg) {
+  const t = $("#toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.style.display = "block";
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = "none"; }, 2400);
+}
+
+/* =========================================================================
+   COMMAND PALETTE (CMD+K / /)
+   ========================================================================= */
+let paletteIndex = 0;
+let paletteItems = [];
+
+function openPalette() {
+  const modal = $("#palette-modal");
+  const inp = $("#palette-input");
+  if (!modal || !inp) return;
+  modal.classList.add("open");
+  inp.value = "";
+  inp.focus();
+  renderPaletteResults("");
+}
+
+function closePalette() {
+  const modal = $("#palette-modal");
+  if (modal) modal.classList.remove("open");
+}
+
+function renderPaletteResults(query) {
+  const q = query.toLowerCase().trim();
+  paletteItems = TOOLS.filter((t) => {
+    if (!q) return true;
+    return t.name.toLowerCase().includes(q) ||
+      t.desc.toLowerCase().includes(q) ||
+      (t.tags && t.tags.some((tag) => tag.toLowerCase().includes(q))) ||
+      t.category.toLowerCase().includes(q);
+  });
+
+  paletteIndex = 0;
+  const list = $("#palette-results");
+  if (!paletteItems.length) {
+    list.innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-muted)">No tools matching "${escapeHtml(query)}"</div>`;
+    return;
+  }
+
+  list.innerHTML = paletteItems.slice(0, 40).map((t, idx) => `
+    <div class="palette-item ${idx === paletteIndex ? "selected" : ""}" onclick="selectPaletteItem(${idx})">
+      <div class="palette-item-icon">${t.icon}</div>
+      <div class="palette-item-text">
+        <b>${escapeHtml(t.name)}</b>
+        <small>${t.category.toUpperCase()} · ${escapeHtml(t.desc)}</small>
+      </div>
+      <span class="palette-item-mod">${t.wasm_module}</span>
+    </div>
+  `).join("");
+}
+
+function selectPaletteItem(idx) {
+  const item = paletteItems[idx];
+  if (item) {
+    closePalette();
+    openTool(item.id);
+  }
+}
+
+window.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    openPalette();
+    return;
+  }
+  if (e.key === "/" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+    e.preventDefault();
+    openPalette();
+    return;
+  }
+
+  const pModal = $("#palette-modal");
+  if (pModal && pModal.classList.contains("open")) {
+    if (e.key === "Escape") closePalette();
+    else if (e.key === "ArrowDown" && paletteItems.length) {
+      e.preventDefault();
+      paletteIndex = (paletteIndex + 1) % Math.min(paletteItems.length, 40);
+      updatePaletteSelection();
+    } else if (e.key === "ArrowUp" && paletteItems.length) {
+      e.preventDefault();
+      const len = Math.min(paletteItems.length, 40);
+      paletteIndex = (paletteIndex - 1 + len) % len;
+      updatePaletteSelection();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      selectPaletteItem(paletteIndex);
+    }
+    return;
+  }
+
+  if (e.key === "Escape") {
+    closeBlueprint();
+    closeCookieSettings();
+    closeMobileDrawer();
+  }
+});
+
+function updatePaletteSelection() {
+  const items = document.querySelectorAll(".palette-item");
+  items.forEach((el, idx) => el.classList.toggle("selected", idx === paletteIndex));
+  if (items[paletteIndex]) items[paletteIndex].scrollIntoView({ block: "nearest" });
+}
+
+$("#palette-input").oninput = (e) => renderPaletteResults(e.target.value);
+
+/* Modals */
+function openBlueprint() { $("#blueprint-modal").classList.add("open"); }
+function closeBlueprint() { $("#blueprint-modal").classList.remove("open"); }
+function onOverlayClick(e, modalId) {
+  if (e.target.id === modalId) $("#" + modalId).classList.remove("open");
+}
+
+/* =========================================================================
+   CELESTIAL THEME CONTROLLER & CLOUD SYNC
+   ========================================================================= */
+function syncThemeUI(theme) {
+  const isLight = theme === "light";
+  document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
+  const sw = $("#theme-toggle-switch");
+  if (sw) {
+    sw.classList.toggle("is-light", isLight);
+    sw.setAttribute("aria-checked", String(!isLight));
+  }
+}
+
+function initTheme() {
+  const saved = localStorage.getItem("pdfstudio-theme") || localStorage.getItem("toolforge-theme") || "dark";
+  syncThemeUI(saved);
+}
+
+window.applyThemeFromCloud = function(theme) {
+  if (theme !== "dark" && theme !== "light") return;
+  localStorage.setItem("pdfstudio-theme", theme);
+  syncThemeUI(theme);
+};
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute("data-theme") || "dark";
+  const next = cur === "dark" ? "light" : "dark";
+  syncThemeUI(next);
+  const prefs = typeof getCookiePrefs === "function" ? getCookiePrefs() : { preferences: true };
+  if (prefs.preferences) {
+    localStorage.setItem("pdfstudio-theme", next);
+  }
+  if (window.PDFStudioFirebase) {
+    window.PDFStudioFirebase.updateUserTheme(next).catch(() => {});
+  }
+}
+
+/* =========================================================================
+   OPTIONAL AUTH HEADER SYNC
+   ========================================================================= */
+function updateHeaderAuthUI(user) {
+  const cta = $("#header-auth-cta");
+  if (!cta) return;
+  if (user) {
+    const firstName = (user.displayName || user.email || "Account").split(" ")[0];
+    cta.innerHTML = `
+      ${user.photoURL ? `<img class="cta-pill-avatar" src="${escapeHtml(user.photoURL)}" referrerpolicy="no-referrer" alt="">` : ""}
+      <span>${escapeHtml(firstName)}</span>
+    `;
+  } else {
+    cta.innerHTML = `<span>Sign in</span><span aria-hidden="true">→</span>`;
+  }
+}
+
+function bindFirebaseAuth() {
+  if (!window.PDFStudioFirebase) return false;
+  window.PDFStudioFirebase.onAuthChange(({ user }) => {
+    updateHeaderAuthUI(user);
+    const hash = location.hash.replace(/^#/, "");
+    if (hash === "signin") renderSignInPage();
+    else if (hash === "history") renderHistoryPage();
+    else if (hash === "contact") renderContactPage();
+  });
+  return true;
+}
+
+/* Centralized SEO & JSON-LD */
+function updateSEO(title, description) {
+  document.title = title;
+  const metaDesc = document.querySelector('meta[name="description"]');
+  if (metaDesc) metaDesc.setAttribute("content", description);
+  const ogTitle = document.querySelector('meta[property="og:title"]');
+  if (ogTitle) ogTitle.setAttribute("content", title);
+  const ogDesc = document.querySelector('meta[property="og:description"]');
+  if (ogDesc) ogDesc.setAttribute("content", description);
+
+  const ld = $("#app-jsonld");
+  if (ld) {
+    ld.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": title,
+      "operatingSystem": "All modern browsers (WebAssembly)",
+      "applicationCategory": "DeveloperApplication",
+      "description": description,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    });
+  }
+}
+
+/* Initialization */
+initTheme();
+window.addEventListener("hashchange", route);
+route();
+
+// Bind optional Firebase auth listener once module script finishes loading
+if (!bindFirebaseAuth()) {
+  let tries = 0;
+  const fbPoll = setInterval(() => {
+    tries++;
+    if (bindFirebaseAuth() || tries > 30) clearInterval(fbPoll);
+  }, 150);
+}
 </script>
+
 </body>
 </html>
