@@ -1,0 +1,8 @@
+{
+  "name": "PDF Studio",
+  "description": "View, merge, split, rotate, sign, stamp, and validate PDFs privately in your browser without uploads.",
+  "permissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
