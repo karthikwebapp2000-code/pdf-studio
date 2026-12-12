@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PDF Studio – view &amp; edit PDFs privately</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f9;--surface:#fff;--text:#1b1e24;--muted:#656d7a;--line:#e2e5ea;--brand:#e5322d;--brand-d:#c42621;--soft:#fdecec;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--surface:#1e2127;--text:#eceef2;--muted:#9aa2af;--line:#2e333b;--brand:#ff5a54;--brand-d:#ff7a75;--soft:#3a1f1f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161a;--surface:#1e2127;--text:#eceef2;--muted:#9aa2af;--line:#2e333b;--brand:#ff5a54;--brand-d:#ff7a75;--soft:#3a1f1f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+header a{color:var(--text);text-decoration:none;font-weight:700;font-size:20px;display:flex;align-items:center;gap:8px}
+.logo{width:28px;height:28px;border-radius:7px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800}
+header span{color:var(--muted);font-size:14px;margin-left:auto}
+main{max-width:1000px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:clamp(26px,5vw,38px);margin:8px 0;text-align:center;letter-spacing:-.02em}
+.sub{text-align:center;color:var(--muted);max-width:560px;margin:0 auto 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{display:block;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;text-decoration:none;color:inherit;transition:.15s}
+.card:hover{border-color:var(--brand);transform:translateY(-2px)}
+.ic{width:42px;height:42px;border-radius:10px;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-size:20px;margin-bottom:10px}
+.card b{display:block;font-size:17px}.card small{color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.back{display:inline-block;margin-bottom:14px;color:var(--muted);text-decoration:none;font-size:14px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:34px 16px;text-align:center;color:var(--muted);cursor:pointer;transition:.15s}
+.drop.on,.drop:hover{border-color:var(--brand);background:var(--soft)}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:9px;padding:10px 18px;font:600 15px inherit;cursor:pointer}
+.btn:hover{background:var(--brand-d)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.g{background:transparent;color:var(--text);border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+input[type=text],input[type=number],select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit}
+input[type=text]{flex:1;min-width:180px}
+ul.files{list-style:none;margin:14px 0 0;padding:0}
+ul.files li{display:flex;gap:8px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;background:var(--bg)}
+ul.files li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ul.files button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px;padding:2px 6px}
+.msg{margin-top:12px;font-size:14px;color:var(--muted)}.msg.err{color:var(--brand)}
+.stage{margin-top:14px;overflow:auto;text-align:center;background:var(--bg);border-radius:10px;padding:12px;max-width:100%}
+canvas{max-width:none;box-shadow:0 2px 12px rgba(0,0,0,.2);background:#fff}
+.vr{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px}.vr p{margin:2px 0;color:var(--muted);font-size:14px}.tk{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:24px;font-weight:700;flex:none}.ok{background:#1e9e5a}.wn{background:#e0a100}.bd{background:#d93636}.na{background:#8a919c}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 20px 30px}
+</style>
+</head>
+<body>
+<header><a href="#"><span class="logo">P</span>PDF Studio</a><span>Files never leave your device</span></header>
+<main id="app"></main>
+<footer>All processing happens in your browser. No uploads, no accounts.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const {PDFDocument,degrees}=PDFLib;
+const $=s=>document.querySelector(s), app=$("#app");
+const TOOLS=[
+ {id:"view",ic:"👁",name:"Read PDF",desc:"Open and read a PDF with zoom and page navigation"},
+ {id:"merge",ic:"⊕",name:"Merge PDF",desc:"Combine several PDFs into one, in the order you choose"},
+ {id:"split",ic:"✂",name:"Split / Extract",desc:"Pull out pages or ranges into a new PDF"},
+ {id:"delete",ic:"🗑",name:"Delete pages",desc:"Remove unwanted pages from a PDF"},
+ {id:"rotate",ic:"⟳",name:"Rotate PDF",desc:"Rotate all or selected pages"},
+ {id:"img",ic:"🖼",name:"Images to PDF",desc:"Turn JPG and PNG images into a PDF"},
+ {id:"sign",ic:"✍",name:"Sign PDF",desc:"Draw or type your signature and place it on any page"},
+ {id:"verify",ic:"✔",name:"Verify signature",desc:"Check a digitally signed PDF and get a green tick if it’s unchanged"}
+];
+let dl=null;
+(async()=>{try{dl=await claude.use("downloads")}catch(e){dl=null}})();
+
+function parseRange(s,n){
+  const out=[];
+  for(const part of s.split(",").map(x=>x.trim()).filter(Boolean)){
+    const m=part.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+    if(!m)throw new Error("Invalid range: "+part);
+    let a=+m[1],b=m[2]?+m[2]:a;
+    if(a<1||b>n||a>b)throw new Error("Pages must be between 1 and "+n);
+    for(let i=a;i<=b;i++)out.push(i-1);
+  }
+  if(!out.length)throw new Error("Enter at least one page or range, e.g. 1-3, 5");
+  return out;
+}
+function say(el,t,err){el.textContent=t;el.className="msg"+(err?" err":"")}
+async function save(bytes,name,msgEl){
+  if(!dl){say(msgEl,"Downloads aren’t available in this view. Open the page in claude.ai to save files.",true);return}
+  try{await dl.save({filename:name,data:bytes});say(msgEl,"Saved "+name+" ✓")}
+  catch(e){say(msgEl,e&&e.code==="declined"?"Save cancelled.":"Couldn’t save: "+(e&&e.message||"unknown error"),true)}
+}
+function dropzone(el,{multiple,accept,onFiles,label}){
+  el.innerHTML=`<div class="drop">${label}<input type="file" hidden ${multiple?"multiple":""} accept="${accept}"></div>`;
+  const d=el.firstChild,inp=d.querySelector("input");
+  d.onclick=()=>inp.click();
+  inp.onchange=()=>{onFiles([...inp.files]);inp.value=""};
+  d.ondragover=e=>{e.preventDefault();d.classList.add("on")};
+  d.ondragleave=()=>d.classList.remove("on");
+  d.ondrop=e=>{e.preventDefault();d.classList.remove("on");onFiles([...e.dataTransfer.files])};
+}
+const base=f=>f.name.replace(/\.[^.]+$/,"");
+
+function home(){
+  app.innerHTML=`<h1>Validate Tamil Nadu<br>e-District certificates</h1>
+  <p class="sub">Check the digital signature on e-Sevai / e-District PDFs against the certificates you trust (CCA India, eMudhra or any other authority), then download a copy with a green tick. Everything runs in your browser, so your documents stay private.</p>
+  <div class="panel" style="text-align:center"><a class="btn" href="#validate" style="display:inline-block;text-decoration:none;font-size:17px;padding:14px 26px">Validate a certificate PDF</a>
+  <p class="msg" style="margin:14px 0 8px">Typical documents: birth, death, community, income, nativity, residence and first-graduate certificates, and building plan approvals.</p>
+  <p class="msg" style="margin:0">Works on any signed PDF, from Indian or international authorities. You add the trusted certificates once; they’re remembered on this device.</p>
+  <p class="msg" style="margin:12px 0 0">Official cross-check: <a href="https://tnedistrict.tn.gov.in/tneda/VerifyCerti.xhtml" target="_blank" rel="noopener" style="color:var(--brand)">TN e-Sevai certificate verification</a> · <a href="https://edistricts.tn.gov.in/revenue/verifyCertificate.html" target="_blank" rel="noopener" style="color:var(--brand)">Revenue certificate verification</a></p></div>
+  <h2 style="margin:30px 0 12px;font-size:18px">More PDF tools</h2><div class="grid">${TOOLS.filter(t=>t.id!=="validate").map(t=>`<a class="card" href="#${t.id}"><div class="ic">${t.ic}</div><b>${t.name}</b><small>${t.desc}</small></a>`).join("")}</div>`;
+}
+function shell(t){
+  app.innerHTML=`<a class="back" href="#">← All tools</a><div class="panel"><h2 style="margin:0 0 4px">${t.name}</h2><p class="sub" style="text-align:left;margin:0 0 16px">${t.desc}</p><div id="dz"></div><div id="ui"></div><div class="msg" id="msg"></div></div>`;
+}
+
+/* ---------- Viewer ---------- */
+function viewer(t){
+  shell(t);
+  dropzone($("#dz"),{accept:"application/pdf",label:"Drop a PDF here or click to choose",onFiles:async fs=>{
+    const f=fs[0];if(!f)return;
+    try{
+      const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+      let page=1,zoom=1.2,token=0;
+      $("#ui").innerHTML=`<div class="row"><button class="btn g" id="pv">‹</button>
+      <span>Page <input type="number" id="pn" value="1" min="1" max="${pdf.numPages}" style="width:70px"> of ${pdf.numPages}</span>
+      <button class="btn g" id="nx">›</button><span style="flex:1"></span>
+      <button class="btn g" id="zo">−</button><span id="zl"></span><button class="btn g" id="zi">+</button></div>
+      <div class="stage"><canvas id="cv"></canvas></div>`;
+      const draw=async()=>{
+        const my=++token;$("#zl").textContent=Math.round(zoom/1.2*100)+"%";$("#pn").value=page;
+        const p=await pdf.getPage(page),vp=p.getViewport({scale:zoom*(window.devicePixelRatio||1)});
+        const c=$("#cv");if(my!==token)return;
+        c.width=vp.width;c.height=vp.height;c.style.width=vp.width/(window.devicePixelRatio||1)+"px";
+        await p.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+      };
+      const go=n=>{page=Math.min(pdf.numPages,Math.max(1,n));draw()};
+      $("#pv").onclick=()=>go(page-1);$("#nx").onclick=()=>go(page+1);
+      $("#pn").onchange=e=>go(+e.target.value||1);
+      $("#zi").onclick=()=>{zoom=Math.min(4,zoom+.2);draw()};
+      $("#zo").onclick=()=>{zoom=Math.max(.4,zoom-.2);draw()};
+      say($("#msg"),f.name+" · "+pdf.numPages+" pages");
+      draw();
+    }catch(e){say($("#msg"),"Couldn’t open that PDF (it may be encrypted or damaged).",true)}
+  }});
+}
+
+/* ---------- Merge ---------- */
+function merge(t){
+  shell(t);let files=[];
+  const render=()=>{
+    $("#ui").innerHTML=`<ul class="files">${files.map((f,i)=>`<li><span>${f.name}</span>
+    <button data-u="${i}">↑</button><button data-d="${i}">↓</button><button data-x="${i}">✕</button></li>`).join("")}</ul>
+    <div class="row"><button class="btn" id="go" ${files.length<2?"disabled":""}>Merge ${files.length} PDFs</button></div>`;
+    $("#ui").onclick=e=>{
+      const b=e.target.closest("button");if(!b)return;
+      const sw=(i,j)=>{if(j<0||j>=files.length)return;[files[i],files[j]]=[files[j],files[i]]};
+      if(b.dataset.u)sw(+b.dataset.u,+b.dataset.u-1);
+      if(b.dataset.d)sw(+b.dataset.d,+b.dataset.d+1);
+      if(b.dataset.x)files.splice(+b.dataset.x,1);
+      if(b.dataset.u||b.dataset.d||b.dataset.x)render();
+    };
+    const go=$("#go");if(go)go.onclick=async()=>{
+      try{
+        say($("#msg"),"Merging…");
+        const out=await PDFDocument.create();
+        for(const f of files){
+          const src=await PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true});
+          (await out.copyPages(src,src.getPageIndices())).forEach(p=>out.addPage(p));
+        }
+        await save(await out.save(),"merged.pdf",$("#msg"));
+      }catch(e){say($("#msg"),"Merge failed: "+e.message,true)}
+    };
+  };
+  dropzone($("#dz"),{multiple:true,accept:"application/pdf",label:"Drop PDFs here or click to choose (add as many as you like)",onFiles:fs=>{files=files.concat(fs.filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)));render()}});
+  render();
+}
+
+/* ---------- Split / Delete / Rotate (single-file page ops) ---------- */
+function pageOp(t){
+  shell(t);
+  dropzone($("#dz"),{accept:"application/pdf",label:"Drop a PDF here or click to choose",onFiles:async fs=>{
+    const f=fs[0];if(!f)return;
+    try{
+      const src=await PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true}),n=src.getPageCount();
+      const ph=t.id==="rotate"?"All pages (or e.g. 1-3, 5)":"e.g. 1-3, 5, 8";
+      $("#ui").innerHTML=`<div class="row"><input type="text" id="rg" placeholder="${ph}">
+      ${t.id==="rotate"?`<select id="ang"><option value="90">90° right</option><option value="180">180°</option><option value="270">90° left</option></select>`:""}
+      <button class="btn" id="go">${t.id==="split"?"Extract pages":t.id==="delete"?"Delete pages":"Rotate"}</button></div>`;
+      say($("#msg"),f.name+" · "+n+" pages");
+      $("#go").onclick=async()=>{
+        try{
+          const txt=$("#rg").value.trim();
+          const idx=t.id==="rotate"&&!txt?[...Array(n).keys()]:parseRange(txt,n);
+          let out,name;
+          if(t.id==="split"){
+            out=await PDFDocument.create();(await out.copyPages(src,idx)).forEach(p=>out.addPage(p));name=base(f)+"-extract.pdf";
+          }else if(t.id==="delete"){
+            if(new Set(idx).size>=n)throw new Error("You can’t delete every page.");
+            out=await PDFDocument.load(await src.save());[...new Set(idx)].sort((a,b)=>b-a).forEach(i=>out.removePage(i));name=base(f)+"-edited.pdf";
+          }else{
+            out=await PDFDocument.load(await src.save());const a=+$("#ang").value;
+            idx.forEach(i=>{const p=out.getPage(i);p.setRotation(degrees((p.getRotation().angle+a)%360))});name=base(f)+"-rotated.pdf";
+          }
+          await save(await out.save(),name,$("#msg"));
+        }catch(e){say($("#msg"),e.message,true)}
+      };
+    }catch(e){say($("#msg"),"Couldn’t read that PDF (it may be damaged).",true)}
+  }});
+}
+
+/* ---------- Images to PDF ---------- */
+function img(t){
+  shell(t);let files=[];
+  const render=()=>{
+    $("#ui").innerHTML=`<ul class="files">${files.map((f,i)=>`<li><span>${f.name}</span><button data-u="${i}">↑</button><button data-d="${i}">↓</button><button data-x="${i}">✕</button></li>`).join("")}</ul>
+    <div class="row"><button class="btn" id="go" ${files.length?"":"disabled"}>Create PDF</button></div>`;
+    $("#ui").onclick=e=>{
+      const b=e.target.closest("button");if(!b)return;
+      const sw=(i,j)=>{if(j<0||j>=files.length)return;[files[i],files[j]]=[files[j],files[i]]};
+      if(b.dataset.u)sw(+b.dataset.u,+b.dataset.u-1);
+      if(b.dataset.d)sw(+b.dataset.d,+b.dataset.d+1);
+      if(b.dataset.x)files.splice(+b.dataset.x,1);
+      if(b.dataset.u||b.dataset.d||b.dataset.x)render();
+    };
+    const go=$("#go");if(go)go.onclick=async()=>{
+      try{
+        say($("#msg"),"Creating PDF…");
+        const out=await PDFDocument.create();
+        for(const f of files){
+          const b=await f.arrayBuffer();
+          const im=/png$/i.test(f.type)?await out.embedPng(b):await out.embedJpg(b);
+          out.addPage([im.width,im.height]).drawImage(im,{x:0,y:0,width:im.width,height:im.height});
+        }
+        await save(await out.save(),"images.pdf",$("#msg"));
+      }catch(e){say($("#msg"),"Only JPG and PNG images are supported. ("+e.message+")",true)}
+    };
+  };
+  dropzone($("#dz"),{multiple:true,accept:"image/jpeg,image/png",label:"Drop JPG or PNG images here or click to choose",onFiles:fs=>{files=files.concat(fs.filter(f=>/^image\/(jpeg|png)$/.test(f.type)));render()}});
+  render();
+}
+
+/* ---------- Sign (visual e-signature) ---------- */
+function sign(t){
+  shell(t);
+  dropzone($("#dz"),{accept:"application/pdf",label:"Drop a PDF to sign",onFiles:async fs=>{
+    const f=fs[0];if(!f)return;
+    try{
+      const src=await PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:true}),n=src.getPageCount();
+      $("#ui").innerHTML=`<p class="msg">Draw your signature below, or type your name.</p>
+      <canvas id="sg" width="500" height="160" style="width:100%;max-width:500px;touch-action:none;border:1px solid var(--line);cursor:crosshair"></canvas>
+      <div class="row"><input type="text" id="tn" placeholder="…or type your name"><button class="btn g" id="cl">Clear</button></div>
+      <div class="row"><label>Page <input type="number" id="pg" value="${n}" min="1" max="${n}" style="width:70px"></label>
+      <select id="pos"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="bc">Bottom centre</option><option value="tr">Top right</option></select>
+      <label><input type="checkbox" id="st" checked> Add date</label></div>
+      <div class="row"><button class="btn" id="go">Sign PDF</button></div>`;
+      say($("#msg"),"This adds a visible electronic signature. It isn’t a certificate-based digital signature.");
+      const c=$("#sg"),x=c.getContext("2d");let d=false,ink=false;
+      x.lineWidth=3;x.lineCap="round";x.strokeStyle="#0b1f6b";
+      const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+      c.onpointerdown=e=>{d=true;c.setPointerCapture(e.pointerId);const[a,b]=pt(e);x.beginPath();x.moveTo(a,b)};
+      c.onpointermove=e=>{if(!d)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke();ink=true;$("#tn").value=""};
+      c.onpointerup=()=>{d=false};
+      $("#cl").onclick=()=>{x.clearRect(0,0,c.width,c.height);ink=false;$("#tn").value=""};
+      $("#tn").oninput=e=>{x.clearRect(0,0,c.width,c.height);ink=!!e.target.value;x.font='italic 64px "Brush Script MT","Segoe Script",cursive';x.fillStyle="#0b1f6b";x.textBaseline="middle";x.fillText(e.target.value,16,80,468)};
+      $("#go").onclick=async()=>{
+        try{
+          if(!ink)throw new Error("Draw or type a signature first.");
+          const pi=+$("#pg").value-1;if(!(pi>=0&&pi<n))throw new Error("Page must be 1–"+n);
+          const out=await PDFDocument.load(await src.save());
+          const png=await out.embedPng(c.toDataURL("image/png"));
+          const p=out.getPage(pi),{width:W,height:H}=p.getSize();
+          const w=Math.min(180,W*.4),h=w*png.height/png.width,m=36,pos=$("#pos").value;
+          const X=pos[1]==="l"?m:pos[1]==="c"?(W-w)/2:W-w-m,Y=pos[0]==="t"?H-h-m-14:m+14;
+          p.drawImage(png,{x:X,y:Y,width:w,height:h});
+          if($("#st").checked){const ft=await out.embedFont(PDFLib.StandardFonts.Helvetica);p.drawText("Signed "+new Date().toLocaleDateString(),{x:X,y:Y-11,size:8,font:ft,color:PDFLib.rgb(.35,.35,.35)})}
+          await save(await out.save(),base(f)+"-signed.pdf",$("#msg"));
+        }catch(e){say($("#msg"),e.message,true)}
+      };
+    }catch(e){say($("#msg"),"Couldn’t read that PDF (it may be damaged).",true)}
+  }});
+}
+
+/* ---------- Verify digital signatures ---------- */
+const hex2b=s=>{s=s.replace(/[^0-9a-f]/gi,"");const o=new Uint8Array(s.length>>1);for(let i=0;i<o.length;i++)o[i]=parseInt(s.substr(i*2,2),16);return o};
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+function find(b,pat,from=0){o:for(let i=from;i<=b.length-pat.length;i++){for(let j=0;j<pat.length;j++)if(b[i+j]!==pat[j])continue o;return i}return -1}
+function cnNames(b){
+  const r=[];let i=0;
+  while((i=find(b,[6,3,0x55,4,3],i))>=0){
+    const tag=b[i+5],len=b[i+6],v=b.slice(i+7,i+7+len);
+    if(len<128)r.push(new TextDecoder(tag===0x1e?"utf-16be":"utf-8").decode(v));
+    i+=5;
+  }
+  return r;
+}
+function digestOf(cms){
+  const i=find(cms,[6,9,0x2a,0x86,0x48,0x86,0xf7,0x0d,1,9,4]);if(i<0)return null;
+  let j=i+11;if(cms[j]!==0x31)return null;
+  j+=cms[j+1]>=0x80?2+(cms[j+1]&0x7f):2;
+  if(cms[j]!==4)return null;
+  return cms.slice(j+2,j+2+cms[j+1]);
+}
+async function checkSigs(bytes){
+  const txt=new TextDecoder("latin1").decode(bytes),re=/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g,res=[];
+  let m;
+  while((m=re.exec(txt))){
+    const [a,b,c,d]=m.slice(1).map(Number),r={};
+    try{
+      if(a!==0||b>c||c+d>bytes.length)throw new Error("Malformed signature range");
+      const cms=hex2b(txt.slice(b,c));
+      const signed=new Uint8Array(b+d);signed.set(bytes.subarray(a,a+b));signed.set(bytes.subarray(c,c+d),b);
+      const want=digestOf(cms);if(!want)throw new Error("Couldn’t find the signed digest");
+      const alg={20:"SHA-1",32:"SHA-256",48:"SHA-384",64:"SHA-512"}[want.length];
+      if(!alg)throw new Error("Unknown hash algorithm");
+      const got=new Uint8Array(await crypto.subtle.digest(alg,signed));
+      r.match=same(got,want);r.full=c+d===bytes.length;r.alg=alg;
+      const n=cnNames(cms);r.name=n.length>1?n[1]:n[0]||"Unknown signer";r.issuer=n.length>1?n[0]:"";
+    }catch(e){r.error=e.message}
+    res.push(r);
+  }
+  return res;
+}
+function verify(t){
+  shell(t);
+  dropzone($("#dz"),{accept:"application/pdf",label:"Drop a signed PDF to check it",onFiles:async fs=>{
+    const f=fs[0];if(!f)return;
+    try{
+      const sigs=await checkSigs(new Uint8Array(await f.arrayBuffer()));
+      const card=(cls,ic,h,p)=>`<div class="vr"><div class="tk ${cls}">${ic}</div><div><b>${h}</b>${p}</div></div>`;
+      let html=sigs.length?"":card("na","–","No digital signature found","<p>This PDF has no certificate-based signature to verify.</p>");
+      sigs.forEach((s,i)=>{
+        const who=s.name?`<p>Signer (from certificate): ${s.name.replace(/</g,"&lt;")}${s.issuer?" · Issued by "+s.issuer.replace(/</g,"&lt;"):""}</p>`:"";
+        if(s.error)html+=card("na","?","Signature "+(i+1)+": couldn’t be checked",`<p>${s.error}</p>`);
+        else if(!s.match)html+=card("bd","✕","Signature "+(i+1)+": document was changed",who+"<p>The content no longer matches what was signed.</p>");
+        else if(!s.full)html+=card("wn","!","Signature "+(i+1)+": valid, but content was added later",who+"<p>The signed part is intact, but edits or signatures were appended afterwards.</p>");
+        else html+=card("ok","✓","Signature "+(i+1)+": document unchanged since signing",who+`<p>Integrity check passed (${s.alg}).</p>`);
+      });
+      $("#ui").innerHTML=html;
+      say($("#msg"),"The tick confirms the document wasn’t altered after signing. It doesn’t verify the signer’s certificate chain, trust or revocation; use Adobe Acrobat for legal-grade validation.");
+    }catch(e){say($("#msg"),"Couldn’t check that file: "+e.message,true)}
+  }});
+}
+
+/* ---------- Tick stamp & download ---------- */
+TOOLS.push({id:"stamp",ic:"✅",name:"Tick stamp & download",desc:"Add a green tick mark with your name and date, then download. No verification needed"});
+function stamp(t){
+  shell(t);
+  dropzone($("#dz"),{accept:"application/pdf",label:"Drop a PDF here or click to choose",onFiles:async fs=>{
+    const f=fs[0];if(!f)return;
+    try{
+      const buf=await f.arrayBuffer();
+      const src=await PDFDocument.load(buf,{ignoreEncryption:true}),n=src.getPageCount();
+      let warn="";
+      try{if((await checkSigs(new Uint8Array(buf))).length)warn=" This PDF already has a digital signature; adding a stamp will invalidate it."}catch(e){}
+      $("#ui").innerHTML=`<div class="row"><select id="lb"><option>Approved</option><option>Reviewed</option><option>Checked</option><option>Verified by</option></select>
+      <input type="text" id="nm" placeholder="Your name (optional)"></div>
+      <div class="row"><input type="text" id="rg" placeholder="Pages: all (or e.g. 1-3, 5)">
+      <select id="pos"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option></select>
+      <button class="btn" id="go">Add tick &amp; download</button></div>`;
+      say($("#msg"),f.name+" · "+n+" pages. This adds a visible tick mark only; it doesn’t check the document or create a digital signature."+warn);
+      $("#go").onclick=async()=>{
+        try{
+          const txt=$("#rg").value.trim(),idx=txt?parseRange(txt,n):[...Array(n).keys()];
+          const out=await PDFDocument.load(buf,{ignoreEncryption:true});
+          const fb=await out.embedFont(PDFLib.StandardFonts.HelveticaBold),fr=await out.embedFont(PDFLib.StandardFonts.Helvetica);
+          const label=$("#lb").value,nm=$("#nm").value.trim(),pos=$("#pos").value;
+          const sub=(nm?nm+" · ":"")+new Date().toISOString().slice(0,10),r=14,m=30;
+          const green=PDFLib.rgb(.12,.62,.35),white=PDFLib.rgb(1,1,1);
+          for(const i of idx){
+            const p=out.getPage(i),{width:W,height:H}=p.getSize();
+            const tw=Math.max(fb.widthOfTextAtSize(label,11),fr.widthOfTextAtSize(sub,8))+2*r+10;
+            const x0=pos[1]==="l"?m:W-m-tw,y0=pos[0]==="t"?H-m-r:m+r,cx=x0+r,cy=y0;
+            p.drawCircle({x:cx,y:cy,size:r,color:green});
+            const o={thickness:3,color:white,lineCap:PDFLib.LineCapStyle.Round};
+            p.drawLine({start:{x:cx-.45*r,y:cy},end:{x:cx-.1*r,y:cy-.38*r},...o});
+            p.drawLine({start:{x:cx-.1*r,y:cy-.38*r},end:{x:cx+.5*r,y:cy+.4*r},...o});
+            p.drawText(label,{x:cx+r+7,y:cy+2,size:11,font:fb,color:green});
+            p.drawText(sub,{x:cx+r+7,y:cy-9,size:8,font:fr,color:PDFLib.rgb(.35,.35,.35)});
+          }
+          await save(await out.save(),base(f)+"-ticked.pdf",$("#msg"));
+        }catch(e){say($("#msg"),e.message,true)}
+      };
+    }catch(e){say($("#msg"),"Couldn’t read that PDF (it may be damaged).",true)}
+  }});
+}
+
+/* ---------- Indian gov PDF validator (chain to user-supplied CCA certs) ---------- */
+TOOLS.push({id:"validate",ic:"🇮🇳",name:"Validate signed PDF",desc:"Check a signature against any CA certificates you trust (CCA India, eMudhra, EU or others), then download a copy with a green tick only if it passes"});
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const OID=n=>{const b=n.b.subarray(n.s,n.e);let s=Math.floor(b[0]/40)+"."+b[0]%40,v=0;for(let i=1;i<b.length;i++){v=v*128+(b[i]&127);if(!(b[i]&128)){s+="."+v;v=0}}return s};
+const dn=(b,o=0)=>{const t=b[o];let l=b[o+1],p=o+2;if(l&128){const k=l&127;l=0;for(let i=0;i<k;i++)l=l*256+b[p++]}return{b,t,o,s:p,e:p+l}};
+const kids=n=>{const r=[];let o=n.s;while(o<n.e){const c=dn(n.b,o);if(c.e>n.e)throw new Error("Bad DER");r.push(c);o=c.e}return r};
+const raw=n=>n.b.subarray(n.o,n.e),cont=n=>n.b.subarray(n.s,n.e);
+const tm=n=>{const s=new TextDecoder().decode(cont(n)),g=n.t===0x18,y=g?s.slice(0,4):(+s.slice(0,2)>=50?"19":"20")+s.slice(0,2),r=g?s.slice(4):s.slice(2);return new Date(Date.UTC(+y,+r.slice(0,2)-1,+r.slice(2,4),+r.slice(4,6),+r.slice(6,8),+r.slice(8,10)))};
+const cnOf=n=>{let o="",c="";for(const rdn of kids(n))for(const av of kids(rdn)){const[k,v]=kids(av),id=OID(k),t=new TextDecoder(v.t===0x1e?"utf-16be":"utf-8").decode(cont(v));if(id==="2.5.4.3")c=t;if(id==="2.5.4.10")o=t}return c||o||"(unnamed)"};
+const HS={"1.2.840.113549.1.1.5":"SHA-1","1.2.840.113549.1.1.11":"SHA-256","1.2.840.113549.1.1.12":"SHA-384","1.2.840.113549.1.1.13":"SHA-512"};
+function parseCert(bytes){
+  const c=dn(bytes,0),[tbs,alg,sg]=kids(c),k=kids(tbs),i=k[0].t===0xa0?1:0;
+  const[serial,,issuer,val,subject,spki]=k.slice(i,i+6),v=kids(val);
+  return{der:raw(c),tbs:raw(tbs),sigOid:OID(kids(alg)[0]),sig:cont(sg).subarray(1),serial:raw(serial),issuer:raw(issuer),subject:raw(subject),spki:raw(spki),nb:tm(v[0]),na:tm(v[1]),name:cnOf(subject)};
+}
+function loadCerts(buf){
+  const u=new Uint8Array(buf),t=new TextDecoder("latin1").decode(u);
+  if(t.includes("-----BEGIN"))return[...t.matchAll(/-----BEGIN CERTIFICATE-----([\s\S]*?)-----END CERTIFICATE-----/g)].map(m=>parseCert(Uint8Array.from(atob(m[1].replace(/\s/g,"")),c=>c.charCodeAt(0))));
+  return[parseCert(u)];
+}
+async function rsaOk(spki,hash,data,sig){
+  const k=await crypto.subtle.importKey("spki",spki,{name:"RSASSA-PKCS1-v1_5",hash},false,["verify"]);
+  return crypto.subtle.verify("RSASSA-PKCS1-v1_5",k,sig,data);
+}
+async function validateOne(bytes,txt,range,anchors){
+  const steps=[],add=(ok,t)=>steps.push({ok,t});let name="";
+  try{
+    const[a,b,c,d]=range;
+    if(a!==0||b>c||c+d>bytes.length)throw new Error("Malformed signature range");
+    const cms=hex2b(txt.slice(b,c)),sk=kids(kids(kids(dn(cms,0))[1])[0]);
+    const certsN=sk.find(n=>n.t===0xa0),si=kids(kids(sk[sk.length-1])[0]);
+    if(!certsN)throw new Error("No certificates embedded in the signature");
+    const certs=kids(certsN).filter(n=>n.t===0x30).map(n=>parseCert(raw(n)));
+    if(si[1].t!==0x30)throw new Error("Unsupported signer identifier");
+    const sid=kids(si[1]),H={"1.3.14.3.2.26":"SHA-1","2.16.840.1.101.3.4.2.1":"SHA-256","2.16.840.1.101.3.4.2.2":"SHA-384","2.16.840.1.101.3.4.2.3":"SHA-512"}[OID(kids(si[2])[0])];
+    if(!H)throw new Error("Unsupported hash algorithm");
+    const sa=si[3];if(sa.t!==0xa0)throw new Error("No signed attributes");
+    const sigAlg=OID(kids(si[4])[0]),sig=cont(si[5]);
+    if(!sigAlg.startsWith("1.2.840.113549.1.1.")||sigAlg.endsWith(".10"))throw new Error("Only RSA PKCS#1 signatures are supported by this checker");
+    let md=null,st=null;
+    for(const at of kids(sa)){const[k,v]=kids(at),id=OID(k),val=kids(v)[0];if(id==="1.2.840.113549.1.9.4")md=cont(val);if(id==="1.2.840.113549.1.9.5")st=tm(val)}
+    let stSrc="signer’s own clock";
+    if(!st&&range[4]!=null){const mm=txt.slice(Math.max(0,range[4]-800),range[4]+800).match(/\/M\s*\(D:(\d{14})/);if(mm){const s=mm[1];st=new Date(Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8),+s.slice(8,10),+s.slice(10,12),+s.slice(12,14)));stSrc="PDF signing-date field, not independently proven"}}
+    const signed=new Uint8Array(b+d);signed.set(bytes.subarray(0,b));signed.set(bytes.subarray(c,c+d),b);
+    const dg=new Uint8Array(await crypto.subtle.digest(H,signed));
+    if(!md||!same(dg,md)){add(false,"The file was changed after signing (hash mismatch)");return{steps,valid:false}}
+    add(true,"The file is unchanged since it was signed");
+    if(c+d!==bytes.length&&!bytes.subarray(c+d).every(x=>x<=32)){add(false,"Content was added after the signature and is not covered by it");return{steps,valid:false}}
+    add(true,"The signature covers the whole document");
+    const signer=certs.find(x=>same(x.issuer,raw(sid[0]))&&same(x.serial,raw(sid[1])));
+    if(!signer){add(false,"The signer’s certificate isn’t embedded in the PDF");return{steps,valid:false}}
+    name=signer.name;
+    const attrs=Uint8Array.from(raw(sa));attrs[0]=0x31;
+    if(!await rsaOk(signer.spki,H,attrs,sig)){add(false,"The signature value doesn’t match the signer’s certificate");return{steps,valid:false,name}}
+    add(true,"The signature was made with the signer’s certificate key");
+    const roots=anchors.filter(x=>same(x.subject,x.issuer)),pool=[...certs,...anchors],when=st||new Date(),path=[signer];let cur=signer,ok=false;
+    for(let i=0;i<8;i++){
+      if(roots.some(x=>same(x.der,cur.der))){ok=true;break}
+      if(same(cur.subject,cur.issuer))break;
+      const hh=HS[cur.sigOid];let nxt=null;
+      if(hh)for(const x of pool.filter(x=>same(x.subject,cur.issuer)&&!same(x.der,cur.der))){try{if(await rsaOk(x.spki,hh,cur.tbs,cur.sig)){nxt=x;break}}catch(e){}}
+      if(!nxt)break;
+      path.push(nxt);cur=nxt;
+    }
+    const chain=path.map(x=>x.name).join(" → ");
+    if(!ok){{const nd=cnOf(dn(cur.issuer,0));add(false,"The certificate chain doesn’t reach a root you trust, so the signer’s identity isn’t established: "+chain+(same(cur.subject,cur.issuer)?". Add the root certificate “"+cur.name+"” to your trusted list.":". Missing: the certificate of “"+nd+"”, and the CAs above it up to the root."));return{steps,valid:false,genuine:true,name}}}
+    add(true,"The certificate chain reaches a certificate you trust: "+chain);
+    const bad=path.find(x=>when<x.nb||when>x.na);
+    if(bad){add(false,"Certificate “"+bad.name+"” wasn’t valid at the signing time");return{steps,valid:false,name}}
+    add(true,"All certificates were valid at signing time "+(st?"("+st.toISOString().slice(0,10)+", from the "+stSrc+")":"(none recorded, so today was used)"));
+    add(null,"Revocation (CRL/OCSP) was not checked");
+    return{steps,valid:true,name,signed:st?st.toISOString().slice(0,10):""};
+  }catch(e){add(false,"Couldn’t complete the check: "+e.message);return{steps,valid:false,name}}
+}
+async function tickCopy(bytes,res){
+  const pdf=await pdfjsLib.getDocument({data:bytes.slice()}).promise;
+  if(pdf.numPages>50)throw new Error("Verified copies are limited to 50 pages.");
+  const out=await PDFDocument.create(),fb=await out.embedFont(PDFLib.StandardFonts.HelveticaBold),fr=await out.embedFont(PDFLib.StandardFonts.Helvetica);
+  const g=PDFLib.rgb(.12,.62,.35),w=PDFLib.rgb(1,1,1),S=1.6,nm=(res[0].name||"").replace(/[^\x20-\x7e]/g,"");
+  for(let i=1;i<=pdf.numPages;i++){
+    const p=await pdf.getPage(i),vp=p.getViewport({scale:S}),c=document.createElement("canvas");
+    c.width=vp.width;c.height=vp.height;const cx=c.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,c.width,c.height);
+    await p.render({canvasContext:cx,viewport:vp}).promise;
+    const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.9)),jpg=await out.embedJpg(await blob.arrayBuffer());
+    const W=vp.width/S,H=vp.height/S,pg=out.addPage([W,H]);pg.drawImage(jpg,{x:0,y:0,width:W,height:H});
+    const r=11,x=24+r,y=24+r,o={thickness:2.4,color:w,lineCap:PDFLib.LineCapStyle.Round};
+    pg.drawCircle({x,y,size:r,color:g});
+    pg.drawLine({start:{x:x-.45*r,y},end:{x:x-.1*r,y:y-.38*r},...o});pg.drawLine({start:{x:x-.1*r,y:y-.38*r},end:{x:x+.5*r,y:y+.4*r},...o});
+    pg.drawText("Signature valid",{x:x+r+6,y:y+2,size:9,font:fb,color:g});
+    pg.drawText((nm?nm.slice(0,60)+" · ":"")+(res[0].signed?"signed "+res[0].signed+", ":"")+"checked "+new Date().toISOString().slice(0,10),{x:x+r+6,y:y-8,size:7,font:fr,color:PDFLib.rgb(.35,.35,.35)});
+  }
+  const hex=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(v=>v.toString(16).padStart(2,"0")).join("");
+  out.setSubject("Verified display copy (image). Original file SHA-256: "+hex);
+  return out.save();
+}
+async function tickCopyVec(bytes,res,weak){
+  const src=await PDFDocument.load(bytes),out=await PDFDocument.create(),N=PDFLib.PDFName,A=N.of("Annots");
+  const pages=await out.copyPages(src,src.getPageIndices());
+  const fb=await out.embedFont(PDFLib.StandardFonts.HelveticaBold),fr=await out.embedFont(PDFLib.StandardFonts.Helvetica);
+  const g=weak?PDFLib.rgb(.85,.6,0):PDFLib.rgb(.12,.62,.35),w=PDFLib.rgb(1,1,1),nm=(res[0].name||"").replace(/[^\x20-\x7e]/g,"");
+  const tk=(pg,x,y,r)=>{const o={thickness:r/5,color:w,lineCap:PDFLib.LineCapStyle.Round};pg.drawCircle({x,y,size:r,color:g});pg.drawLine({start:{x:x-.45*r,y},end:{x:x-.1*r,y:y-.38*r},...o});pg.drawLine({start:{x:x-.1*r,y:y-.38*r},end:{x:x+.5*r,y:y+.4*r},...o})};
+  const isSig=d=>{try{const f=d.get(N.of("FT"))||d.lookup(N.of("Parent")).get(N.of("FT"));return !!f&&f.toString()==="/Sig"}catch(e){return false}};
+  for(const pg of pages){
+    const an=pg.node.lookup(A);
+    if(an&&an.size){const keep=[];for(let i=0;i<an.size();i++){const ref=an.get(i),d=pg.node.context.lookup(ref);if(isSig(d)){try{const rc=d.lookup(N.of("Rect"),PDFLib.PDFArray).asArray().map(n=>pg.node.context.lookup(n).asNumber()),h=Math.abs(rc[3]-rc[1]);if(h>6){const rr=Math.min(13,h/2);tk(pg,Math.min(rc[0],rc[2])+rr+3,(rc[1]+rc[3])/2,rr)}}catch(e){}}else keep.push(ref)}pg.node.set(A,out.context.obj(keep))}
+    out.addPage(pg);
+    if(weak){const _d=pg.drawText.bind(pg);pg.drawText=(t,o)=>_d(t==="Signature valid"?"Unchanged since signing":t.includes("checked ")?t+" · signer NOT verified":t,o)}
+    const r=11,x=24+r,y=24+r,o={thickness:2.4,color:w,lineCap:PDFLib.LineCapStyle.Round};
+    pg.drawCircle({x,y,size:r,color:g});
+    pg.drawLine({start:{x:x-.45*r,y},end:{x:x-.1*r,y:y-.38*r},...o});pg.drawLine({start:{x:x-.1*r,y:y-.38*r},end:{x:x+.5*r,y:y+.4*r},...o});
+    pg.drawText("Signature valid",{x:x+r+6,y:y+2,size:9,font:fb,color:g});
+    pg.drawText((nm?nm.slice(0,60)+" · ":"")+(res[0].signed?"signed "+res[0].signed+", ":"")+"checked "+new Date().toISOString().slice(0,10),{x:x+r+6,y:y-8,size:7,font:fr,color:PDFLib.rgb(.35,.35,.35)});
+  }
+  const hex=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(v=>v.toString(16).padStart(2,"0")).join("");
+  out.setSubject("Verified display copy. Original file SHA-256: "+hex);
+  return out.save();
+}
+function validate(t){
+  shell(t);
+  let anchors=[];
+  try{const s=JSON.parse(localStorage.getItem("pdfstudio-trust")||"[]");anchors=s.map(b=>parseCert(Uint8Array.from(atob(b),c=>c.charCodeAt(0))))}catch(e){anchors=[]}
+  $("#dz").insertAdjacentHTML("beforebegin",`<div style="margin-bottom:16px"><b>1 · Trusted certificates (any authority)</b>
+  <p class="msg" style="margin:4px 0 8px">Add the root or authority certificates you trust (CCA India, eMudhra, (n)Code, EU trusted lists, or any other CA) as .cer, .crt or .pem files. Add the full chain: the root (for India, CCA India 2022) plus the CA and Sub-CA certificates. Only self-signed roots are trusted; the others just complete the chain. A tick is given only when the chain ends at a root you added.</p>
+  <div class="row" style="margin:0"><button class="btn g" id="tb">Add certificates</button><input type="file" id="tf" multiple accept=".cer,.crt,.pem,.der" hidden><button class="btn g" id="tc">Clear</button></div>
+  <div class="msg" id="tl"></div></div><b>2 · PDF to validate</b><div style="height:8px"></div>`);
+  const showTrust=()=>{$("#tl").textContent=anchors.length?anchors.length+" trusted certificate(s): "+anchors.map(a=>a.name).join(", "):"No trusted certificates added yet."};
+  const persist=()=>{try{localStorage.setItem("pdfstudio-trust",JSON.stringify(anchors.map(a=>btoa(String.fromCharCode(...a.der)))))}catch(e){}};
+  $("#tb").onclick=()=>$("#tf").click();
+  $("#tc").onclick=()=>{anchors=[];persist();showTrust()};
+  $("#tf").onchange=async e=>{
+    try{for(const f of e.target.files)anchors.push(...loadCerts(await f.arrayBuffer()));persist();showTrust()}
+    catch(x){say($("#msg"),"Couldn’t read a certificate file (use .cer, .crt or .pem).",true)}
+    e.target.value="";
+  };
+  showTrust();
+  dropzone($("#dz"),{accept:"application/pdf",label:"Drop a signed PDF here or click to choose",onFiles:async fs=>{
+    const f=fs[0];if(!f)return;
+    
+    try{
+      say($("#msg"),"Validating…");
+      const bytes=new Uint8Array(await f.arrayBuffer()),txt=new TextDecoder("latin1").decode(bytes);
+      const ranges=[...txt.matchAll(/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g)].map(m=>[...m.slice(1).map(Number),m.index]);
+      if(!ranges.length){$("#ui").innerHTML="";say($("#msg"),"No digital signature found in this PDF (it may be a scan or QR-only document).",true);return}
+      const res=[];for(const r of ranges)res.push(await validateOne(bytes,txt,r,anchors));
+      const all=res.every(r=>r.valid),ic={true:"✓",false:"✕",null:"–"};
+      $("#ui").innerHTML=res.map((r,i)=>`<div class="vr" style="align-items:flex-start"><div class="tk ${r.valid?"ok":r.genuine?"wn":"bd"}">${r.valid?"✓":r.genuine?"!":"✕"}</div><div><b>Signature ${i+1}: ${r.valid?"valid":r.genuine?"genuine, signer not trusted":"not validated"}${r.name?" · "+esc(r.name):""}</b>${r.steps.map(s=>`<p>${ic[s.ok]} ${esc(s.t)}</p>`).join("")}</div></div>`).join("")+(all?`<div class="row"><button class="btn" id="dc">Download verified copy with green tick</button></div>`:res.every(r=>r.genuine||r.valid)?`<div class="row"><button class="btn g" id="dw">Download amber copy: unchanged since signing, signer not verified</button></div>`:"");
+      if(!all&&$("#dw"))$("#dw").onclick=async()=>{try{say($("#msg"),"Preparing copy…");await save(await tickCopyVec(bytes,res,true),base(f)+"-unchanged.pdf",$("#msg"))}catch(e){say($("#msg"),"Couldn’t build the copy: "+e.message,true)}};
+      say($("#msg"),all?"Passed against the certificates you supplied. Revocation isn’t checked. The copy keeps the original pages and text (password-protected files fall back to an image copy), shows the green tick, and isn’t itself signed. Keep the original PDF as the legal record.":"No tick: at least one check failed or the signer isn’t in your trusted list, so no verified copy is offered. Add the issuing authority’s certificate above and try again.",!all);
+      if(all)$("#dc").onclick=async()=>{try{say($("#msg"),"Preparing copy…");await save(await tickCopyVec(bytes,res).catch(()=>tickCopy(bytes,res)),base(f)+"-verified.pdf",$("#msg"))}catch(e){say($("#msg"),"Couldn’t build the copy: "+e.message+" (password-protected PDFs aren’t supported for copies)",true)}};
+    }catch(e){say($("#msg"),"Couldn’t check that file: "+e.message,true)}
+  }});
+}
+
+const VIEWS={view:viewer,merge,split:pageOp,delete:pageOp,rotate:pageOp,img,sign,verify,stamp,validate};
+function route(){
+  const id=location.hash.slice(1),t=TOOLS.find(x=>x.id===id);
+  if(!t)return home();
+  VIEWS[id](t);window.scrollTo(0,0);
+}
+addEventListener("hashchange",route);route();
+</script>
+</body>
+</html>
