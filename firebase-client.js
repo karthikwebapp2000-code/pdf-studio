@@ -1,7 +1,7 @@
 /**
  * PDF Studio - Modular Firebase Auth & Firestore Client (CDN ESM)
- * Uses firebase-applet-config.json with explicit firestoreDatabaseId,
- * startup connection check, and structured FirestoreErrorInfo handling.
+ * Supports Google Sign-In, Email/Password Sign-In, Create Account,
+ * Email Verification, Forgot Password Reset, and Firestore Sync.
  */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
 import {
@@ -10,6 +10,11 @@ import {
   onAuthStateChanged,
   signInWithPopup,
   signOut,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  sendEmailVerification,
+  updateProfile,
 } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
 import {
   getFirestore,
@@ -43,6 +48,47 @@ let googleProvider = null;
 let currentUser = null;
 let authReady = false;
 const authListeners = new Set();
+
+function notifyAuthListeners() {
+  authListeners.forEach((cb) => {
+    try {
+      cb({ user: currentUser, authReady });
+    } catch (e) {
+      console.error(e);
+    }
+  });
+}
+
+function formatAuthError(err) {
+  const code = err?.code || '';
+  switch (code) {
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Try signing in or resetting your password.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/weak-password':
+      return 'Password is too weak. Use at least 6 characters with letters and numbers.';
+    case 'auth/user-not-found':
+      return 'No account found for this email address. You can create a new account instead.';
+    case 'auth/wrong-password':
+    case 'auth/invalid-credential':
+      return 'Incorrect email or password. Please check your details or use Forgot Password.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a few minutes and try again.';
+    case 'auth/user-disabled':
+      return 'This account has been disabled. Please reach out via Contact.';
+    case 'auth/operation-not-allowed':
+      return 'Email/Password sign-in is not yet enabled in Firebase Console. You can sign in with Google or continue as a guest.';
+    case 'auth/popup-closed-by-user':
+      return 'Sign-in popup was closed before completing.';
+    case 'auth/popup-blocked':
+      return 'Sign-in popup was blocked by your browser. Please allow popups or use Email Sign-In.';
+    case 'auth/network-request-failed':
+      return 'Network error while connecting. Check your internet connection and try again.';
+    default:
+      return err?.message ? String(err.message).replace(/^Firebase:\s*/i, '') : 'Authentication could not be completed. You can continue using all tools as a guest.';
+  }
+}
 
 function handleFirestoreError(error, operationType, path) {
   const errInfo = {
@@ -132,25 +178,19 @@ async function initFirebase() {
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       authReady = true;
-      if (user) {
+      if (user && user.emailVerified) {
         try {
           await ensureUserProfile(user);
         } catch (err) {
           console.warn('Profile sync skipped:', err.message);
         }
       }
-      authListeners.forEach((cb) => {
-        try {
-          cb({ user: currentUser, authReady });
-        } catch (e) {
-          console.error(e);
-        }
-      });
+      notifyAuthListeners();
     });
   } catch (err) {
     console.warn('Firebase init unavailable, running in local-only mode:', err.message);
     authReady = true;
-    authListeners.forEach((cb) => cb({ user: null, authReady: true }));
+    notifyAuthListeners();
   }
 }
 
@@ -160,14 +200,110 @@ async function signInWithGoogle() {
   }
   const result = await signInWithPopup(auth, googleProvider);
   if (result.user) {
-    await ensureUserProfile(result.user);
+    currentUser = result.user;
+    if (result.user.emailVerified) {
+      await ensureUserProfile(result.user);
+    }
+    notifyAuthListeners();
   }
   return result.user;
+}
+
+async function signUpWithEmail({ displayName, email, password }) {
+  if (!auth) {
+    throw new Error('Authentication service is still initializing. Please try again.');
+  }
+  const cleanEmail = String(email || '').trim();
+  const cleanName = String(displayName || '').trim().slice(0, 120);
+  const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+  if (cred.user && cleanName) {
+    await updateProfile(cred.user, { displayName: cleanName });
+  }
+  let verificationSent = false;
+  if (cred.user && !cred.user.emailVerified) {
+    try {
+      await sendEmailVerification(cred.user);
+      verificationSent = true;
+    } catch (e) {
+      console.warn('Verification email could not be sent:', e.message);
+    }
+  }
+  currentUser = auth.currentUser || cred.user;
+  notifyAuthListeners();
+  return { user: currentUser, verificationSent };
+}
+
+async function signInWithEmail({ email, password }) {
+  if (!auth) {
+    throw new Error('Authentication service is still initializing. Please try again.');
+  }
+  const cleanEmail = String(email || '').trim();
+  const cred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+  currentUser = cred.user;
+  if (cred.user && cred.user.emailVerified) {
+    await ensureUserProfile(cred.user).catch(() => {});
+  }
+  notifyAuthListeners();
+  return cred.user;
+}
+
+async function resetPassword(email) {
+  if (!auth) {
+    throw new Error('Authentication service is still initializing. Please try again.');
+  }
+  const cleanEmail = String(email || '').trim();
+  if (!cleanEmail) throw new Error('Please enter your email address.');
+  await sendPasswordResetEmail(auth, cleanEmail);
+  return { sent: true, email: cleanEmail };
+}
+
+async function resendVerificationEmail() {
+  if (!auth || !auth.currentUser) {
+    throw new Error('You must be signed in to resend a verification email.');
+  }
+  await sendEmailVerification(auth.currentUser);
+  return { sent: true };
+}
+
+async function refreshCurrentUser() {
+  if (!auth || !auth.currentUser) return null;
+  await auth.currentUser.reload();
+  currentUser = auth.currentUser;
+  if (currentUser && currentUser.emailVerified) {
+    await ensureUserProfile(currentUser).catch(() => {});
+  }
+  notifyAuthListeners();
+  return currentUser;
+}
+
+async function updateUserDisplayName(newName) {
+  if (!auth || !auth.currentUser) {
+    throw new Error('You must be signed in to update your profile.');
+  }
+  const cleanName = String(newName || '').trim().slice(0, 120);
+  if (!cleanName) throw new Error('Display name cannot be empty.');
+  await updateProfile(auth.currentUser, { displayName: cleanName });
+  currentUser = auth.currentUser;
+  if (db && currentUser.emailVerified) {
+    const path = `users/${currentUser.uid}`;
+    try {
+      await updateDoc(doc(db, 'users', currentUser.uid), {
+        displayName: cleanName,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, path);
+    }
+  }
+  notifyAuthListeners();
+  return currentUser;
 }
 
 async function signOutUser() {
   if (!auth) return;
   await signOut(auth);
+  currentUser = null;
+  notifyAuthListeners();
 }
 
 async function updateUserTheme(theme) {
@@ -309,6 +445,7 @@ async function loadMyContactMessages() {
 
 window.PDFStudioFirebase = {
   OperationType,
+  formatAuthError,
   onAuthChange(cb) {
     authListeners.add(cb);
     if (authReady) cb({ user: currentUser, authReady });
@@ -318,6 +455,12 @@ window.PDFStudioFirebase = {
     return { user: currentUser, authReady };
   },
   signInWithGoogle,
+  signUpWithEmail,
+  signInWithEmail,
+  resetPassword,
+  resendVerificationEmail,
+  refreshCurrentUser,
+  updateUserDisplayName,
   signOutUser,
   updateUserTheme,
   saveCloudHistory,

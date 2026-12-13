@@ -558,31 +558,133 @@ async function renderHistoryPage() {
   `;
 }
 
-function renderSignInPage() {
-  document.title = "Sign In (Optional) – PDF Studio";
-  updateSEO("Optional Sign In – PDF Studio", "Sign in optionally with Google to sync tool history and preferences across devices.");
+let activeAuthTab = "signin";
+
+function setAuthTab(tab) {
+  if (tab === "signup" || tab === "forgot" || tab === "signin") {
+    activeAuthTab = tab;
+  } else {
+    activeAuthTab = "signin";
+  }
+  renderSignInPage(activeAuthTab);
+}
+
+function togglePasswordVisibility(inputId, btnEl) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const isPwd = inp.type === "password";
+  inp.type = isPwd ? "text" : "password";
+  if (btnEl) {
+    btnEl.textContent = isPwd ? "Hide" : "Show";
+    btnEl.setAttribute("aria-label", isPwd ? "Hide password" : "Show password");
+  }
+}
+
+function updateSignupStrength(val) {
+  const meter = document.getElementById("signup-pwd-strength");
+  if (!meter) return;
+  const s = String(val || "");
+  let score = 0;
+  if (s.length >= 6) score++;
+  if (s.length >= 10) score++;
+  if (/[A-Z]/.test(s) && /[a-z]/.test(s)) score++;
+  if (/\d/.test(s)) score++;
+  if (/[^A-Za-z0-9]/.test(s)) score++;
+  if (!s.length) {
+    meter.innerHTML = `<span style="color:var(--text-subtle)">Minimum 6 characters recommended</span>`;
+    return;
+  }
+  const labels = ["Very weak", "Weak", "Fair", "Good", "Strong"];
+  const colors = ["var(--danger)", "var(--danger)", "var(--amber)", "var(--accent)", "var(--green)"];
+  const idx = Math.max(0, Math.min(4, score - 1));
+  meter.innerHTML = `
+    <span style="display:inline-flex;align-items:center;gap:8px;width:100%">
+      <span style="flex:1;height:4px;border-radius:99px;background:var(--line);overflow:hidden">
+        <span style="display:block;height:100%;width:${((idx + 1) / 5) * 100}%;background:${colors[idx]};transition:width 180ms ease"></span>
+      </span>
+      <span style="font-family:var(--font-mono);font-size:11.5px;color:${colors[idx]};min-width:68px;text-align:right">${labels[idx]}</span>
+    </span>
+  `;
+}
+
+function renderSignInPage(preferredTab) {
+  if (preferredTab === "signup" || preferredTab === "forgot" || preferredTab === "signin") {
+    activeAuthTab = preferredTab;
+  }
 
   const state = window.PDFStudioFirebase ? window.PDFStudioFirebase.getState() : { user: null };
   const user = state.user;
 
   if (user) {
+    document.title = "Your Account – PDF Studio";
+    updateSEO("Account – PDF Studio", "Manage your optional PDF Studio account, email verification, and synced preferences.");
+    const providerIds = (user.providerData || []).map((p) => p.providerId);
+    const hasPasswordProvider = providerIds.includes("password");
+    const providerLabel = providerIds.includes("google.com") && hasPasswordProvider
+      ? "Google + Email"
+      : providerIds.includes("google.com")
+        ? "Google Account"
+        : "Email & Password";
+
     app.innerHTML = `
-      <div class="page-shell page-enter" style="max-width:560px">
+      <div class="page-shell page-enter" style="max-width:580px">
         <div class="arch-frame">
           <span class="corner-bl"></span>
           <span class="corner-br"></span>
-          <div class="arch-frame-inner" style="text-align:center">
-            <div class="editorial-kicker" style="justify-content:center"><span class="idx">02</span><span class="dash"></span><span>ACCOUNT · CONNECTED</span></div>
-            <div style="margin:20px auto 14px;width:64px;height:64px;border-radius:50%;overflow:hidden;border:1px solid var(--line-strong);display:grid;place-items:center;background:var(--surface-hover);font-size:24px;font-weight:700">
-              ${user.photoURL ? `<img src="${escapeHtml(user.photoURL)}" referrerpolicy="no-referrer" alt="${escapeHtml(user.displayName || 'User')}" style="width:100%;height:100%;object-fit:cover">` : escapeHtml((user.displayName || 'U')[0])}
+          <div class="arch-frame-inner">
+            <div style="text-align:center">
+              <div class="editorial-kicker" style="justify-content:center"><span class="idx">02</span><span class="dash"></span><span>ACCOUNT · CONNECTED</span></div>
+              <div style="margin:18px auto 12px;width:68px;height:68px;border-radius:50%;overflow:hidden;border:1px solid var(--line-strong);display:grid;place-items:center;background:var(--surface-hover);font-size:24px;font-weight:700;color:var(--text)">
+                ${user.photoURL ? `<img src="${escapeHtml(user.photoURL)}" referrerpolicy="no-referrer" alt="${escapeHtml(user.displayName || 'User')}" style="width:100%;height:100%;object-fit:cover">` : escapeHtml((user.displayName || user.email || 'U')[0].toUpperCase())}
+              </div>
+              <h1 style="font-size:24px;margin-bottom:4px">${escapeHtml(user.displayName || 'PDF Studio User')}</h1>
+              <p style="color:var(--text-muted);font-size:14px;margin-bottom:10px">${escapeHtml(user.email || '')}</p>
+              <div style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted)">
+                <span>${providerLabel}</span>
+                <span>·</span>
+                <span style="color:${user.emailVerified ? 'var(--green)' : 'var(--amber)'}">
+                  ${user.emailVerified ? 'Email verified · Cloud sync active' : 'Email verification pending'}
+                </span>
+              </div>
             </div>
-            <h1 style="font-size:24px;margin-bottom:4px">${escapeHtml(user.displayName || 'PDF Studio User')}</h1>
-            <p style="color:var(--text-muted);font-size:14px;margin-bottom:24px">${escapeHtml(user.email || '')}</p>
 
-            <div class="hairline-divider" style="margin-bottom:20px"></div>
+            ${!user.emailVerified ? `
+              <div class="form-feedback" style="margin-top:20px;background:var(--amber-soft);color:var(--amber);border:1px solid rgba(245,158,11,0.35)">
+                <strong style="display:block;margin-bottom:4px">Verify your email to enable cloud sync</strong>
+                <span style="color:var(--text);font-size:13px">We sent a verification link to <b>${escapeHtml(user.email || '')}</b>. Click the link in your inbox (or check Spam), then click Refresh below. All ${TOOLS.length} tools already work locally right now.</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+                  <button type="button" class="panel-btn primary" onclick="handleRefreshVerification()">I've Verified — Refresh</button>
+                  <button type="button" class="panel-btn" id="resend-verify-btn" onclick="handleResendVerification()">Resend Verification Email</button>
+                </div>
+              </div>
+            ` : ""}
+
+            <div id="account-feedback" class="form-feedback" style="display:none;margin-top:16px"></div>
+
+            <div class="hairline-divider" style="margin:22px 0"></div>
+
+            <form onsubmit="handleUpdateDisplayName(event)" style="display:flex;flex-direction:column;gap:12px">
+              <div class="contact-field" style="gap:6px">
+                <label for="acct-display-name" style="font-size:13px">Display name</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <input id="acct-display-name" type="text" class="pill-input" style="height:44px;flex:1;min-width:180px" value="${escapeHtml(user.displayName || '')}" placeholder="Your name" maxlength="120" required>
+                  <button type="submit" class="btn-outline" id="acct-save-name-btn" style="height:44px">Save name</button>
+                </div>
+              </div>
+            </form>
+
+            ${hasPasswordProvider ? `
+              <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg-subtle)">
+                <div style="font-size:13px;color:var(--text-muted)">Need to change your password? Send a reset link to your inbox.</div>
+                <button type="button" class="panel-btn" onclick="handleSignedInPasswordReset()">Send reset email</button>
+              </div>
+            ` : ""}
+
+            <div class="hairline-divider" style="margin:22px 0"></div>
 
             <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap">
               <button class="cta-pill" onclick="navigateTo('#history')">View synced history <span>→</span></button>
+              <button class="btn-outline" onclick="navigateTo('#')">Explore ${TOOLS.length} tools</button>
               <button class="btn-outline" onclick="handleSignOut()">Sign out</button>
             </div>
           </div>
@@ -592,38 +694,139 @@ function renderSignInPage() {
     return;
   }
 
+  const pageTitles = {
+    signin: "Sign In (Optional) – PDF Studio",
+    signup: "Create Account (Optional) – PDF Studio",
+    forgot: "Reset Password – PDF Studio"
+  };
+  document.title = pageTitles[activeAuthTab] || pageTitles.signin;
+  updateSEO(document.title, "Sign in, create a free account, or reset your password to sync PDF Studio history and theme preferences across devices.");
+
+  const googleBtnHtml = `
+    <div class="auth-divider"><span>or continue with</span></div>
+    <button type="button" id="google-signin-btn" class="btn-outline" style="width:100%;justify-content:center;padding:11px 20px" onclick="handleGoogleSignIn()">
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.24-.92 2.29-1.97 3v2.49h3.18c1.86-1.71 2.94-4.23 2.94-7.21 0-.44-.04-.86-.11-1.26z"/><path fill="currentColor" d="M12.17 22c2.66 0 4.89-.88 6.52-2.39l-3.18-2.49c-.88.59-2.01.95-3.34.95-2.57 0-4.74-1.73-5.52-4.07H3.36v2.57C4.98 19.79 8.31 22 12.17 22z"/><path fill="currentColor" d="M6.65 14c-.2-.59-.31-1.22-.31-1.88s.11-1.29.31-1.88V7.67H3.36A9.83 9.83 0 0 0 2.34 12.12c0 1.59.38 3.1 1.02 4.45L6.65 14z"/><path fill="currentColor" d="M12.17 6.17c1.45 0 2.75.5 3.77 1.48l2.83-2.83C17.05 3.22 14.83 2.24 12.17 2.24 8.31 2.24 4.98 4.45 3.36 7.67l3.29 2.57c.78-2.34 2.95-4.07 5.52-4.07z"/></svg>
+      <span>Continue with Google</span>
+    </button>
+  `;
+
+  let tabFormHtml = "";
+  if (activeAuthTab === "signup") {
+    tabFormHtml = `
+      <form id="auth-signup-form" onsubmit="handleEmailSignUp(event)" class="auth-form">
+        <div class="contact-field" style="gap:6px">
+          <label for="signup-name">Full name <span class="req-star">*</span></label>
+          <input id="signup-name" type="text" class="pill-input" placeholder="e.g. Alex Carter" autocomplete="name" maxlength="120" required>
+        </div>
+        <div class="contact-field" style="gap:6px">
+          <label for="signup-email">Email address <span class="req-star">*</span></label>
+          <input id="signup-email" type="email" class="pill-input" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <div class="contact-field" style="gap:6px">
+          <label for="signup-password">Password <span class="req-star">*</span></label>
+          <div class="pwd-field-wrap">
+            <input id="signup-password" type="password" class="pill-input" placeholder="At least 6 characters" autocomplete="new-password" minlength="6" oninput="updateSignupStrength(this.value)" required>
+            <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('signup-password', this)" aria-label="Show password">Show</button>
+          </div>
+          <div id="signup-pwd-strength" style="font-size:12px;margin-top:2px;color:var(--text-subtle)">Minimum 6 characters recommended</div>
+        </div>
+        <div class="contact-field" style="gap:6px">
+          <label for="signup-confirm">Confirm password <span class="req-star">*</span></label>
+          <div class="pwd-field-wrap">
+            <input id="signup-confirm" type="password" class="pill-input" placeholder="Re-enter your password" autocomplete="new-password" minlength="6" required>
+            <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('signup-confirm', this)" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <button type="submit" id="signup-submit-btn" class="cta-pill" style="width:100%;justify-content:center;padding:12px 20px;margin-top:4px">
+          <span>Create account</span><span aria-hidden="true">→</span>
+        </button>
+      </form>
+      ${googleBtnHtml}
+      <p style="font-size:13px;color:var(--text-muted);text-align:center;margin-top:16px">
+        Already have an account?
+        <button type="button" class="text-link" style="background:none;border:0;cursor:pointer;padding:0" onclick="setAuthTab('signin')">Sign in</button>
+      </p>
+    `;
+  } else if (activeAuthTab === "forgot") {
+    tabFormHtml = `
+      <form id="auth-forgot-form" onsubmit="handleForgotPassword(event)" class="auth-form">
+        <p style="font-size:13.5px;color:var(--text-muted);line-height:1.6">
+          Enter the email address linked to your PDF Studio account and we'll send you a secure password reset link.
+        </p>
+        <div class="contact-field" style="gap:6px">
+          <label for="forgot-email">Email address <span class="req-star">*</span></label>
+          <input id="forgot-email" type="email" class="pill-input" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <button type="submit" id="forgot-submit-btn" class="cta-pill" style="width:100%;justify-content:center;padding:12px 20px;margin-top:4px">
+          <span>Send reset link</span><span aria-hidden="true">→</span>
+        </button>
+      </form>
+      <p style="font-size:13px;color:var(--text-muted);text-align:center;margin-top:18px">
+        Remembered your password?
+        <button type="button" class="text-link" style="background:none;border:0;cursor:pointer;padding:0" onclick="setAuthTab('signin')">Back to Sign in</button>
+      </p>
+    `;
+  } else {
+    tabFormHtml = `
+      <form id="auth-signin-form" onsubmit="handleEmailSignIn(event)" class="auth-form">
+        <div class="contact-field" style="gap:6px">
+          <label for="signin-email">Email address <span class="req-star">*</span></label>
+          <input id="signin-email" type="email" class="pill-input" placeholder="you@example.com" autocomplete="email" required>
+        </div>
+        <div class="contact-field" style="gap:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <label for="signin-password">Password <span class="req-star">*</span></label>
+            <button type="button" class="text-link" style="background:none;border:0;cursor:pointer;font-size:12.5px;padding:0" onclick="setAuthTab('forgot')">Forgot password?</button>
+          </div>
+          <div class="pwd-field-wrap">
+            <input id="signin-password" type="password" class="pill-input" placeholder="Enter your password" autocomplete="current-password" required>
+            <button type="button" class="pwd-toggle-btn" onclick="togglePasswordVisibility('signin-password', this)" aria-label="Show password">Show</button>
+          </div>
+        </div>
+        <button type="submit" id="signin-submit-btn" class="cta-pill" style="width:100%;justify-content:center;padding:12px 20px;margin-top:4px">
+          <span>Sign in</span><span aria-hidden="true">→</span>
+        </button>
+      </form>
+      ${googleBtnHtml}
+      <p style="font-size:13px;color:var(--text-muted);text-align:center;margin-top:16px">
+        New to PDF Studio?
+        <button type="button" class="text-link" style="background:none;border:0;cursor:pointer;padding:0" onclick="setAuthTab('signup')">Create an account</button>
+      </p>
+    `;
+  }
+
   app.innerHTML = `
     <div class="page-shell page-enter" style="max-width:540px">
       <div class="arch-frame">
         <span class="corner-bl"></span>
         <span class="corner-br"></span>
         <div class="arch-frame-inner">
-          <div class="editorial-kicker"><span class="idx">02</span><span class="dash"></span><span>OPTIONAL SIGN IN</span></div>
-          <h1 style="font-size:28px;margin-top:10px;margin-bottom:8px">Sign in to PDF Studio</h1>
-          <p style="color:var(--text-muted);font-size:14px;line-height:1.6">Signing in is completely optional. All ${TOOLS.length} tools run privately in your browser without an account.</p>
+          <div class="editorial-kicker"><span class="idx">02</span><span class="dash"></span><span>OPTIONAL ACCOUNT</span></div>
+          <h1 style="font-size:28px;margin-top:8px;margin-bottom:6px">
+            ${activeAuthTab === "signup" ? "Create your account" : activeAuthTab === "forgot" ? "Reset your password" : "Welcome back"}
+          </h1>
+          <p style="color:var(--text-muted);font-size:14px;line-height:1.6">
+            Accounts are completely optional — all ${TOOLS.length} tools work instantly without signing in. Sign in to sync tool history &amp; theme across devices.
+          </p>
 
-          <div class="hairline-divider" style="margin:22px 0"></div>
-
-          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px;font-size:13px;color:var(--text-muted)">
-            <div>01 · Sync your recent tool history securely across devices</div>
-            <div>02 · Remember your Dark / Light theme preference automatically</div>
-            <div>03 · Track messages sent through our Contact support form</div>
+          <div class="auth-tabs" role="tablist" aria-label="Account actions">
+            <button type="button" role="tab" aria-selected="${activeAuthTab === "signin"}" class="auth-tab-btn ${activeAuthTab === "signin" ? "active" : ""}" onclick="setAuthTab('signin')">Sign In</button>
+            <button type="button" role="tab" aria-selected="${activeAuthTab === "signup"}" class="auth-tab-btn ${activeAuthTab === "signup" ? "active" : ""}" onclick="setAuthTab('signup')">Create Account</button>
+            <button type="button" role="tab" aria-selected="${activeAuthTab === "forgot"}" class="auth-tab-btn ${activeAuthTab === "forgot" ? "active" : ""}" onclick="setAuthTab('forgot')">Forgot Password</button>
           </div>
 
-          <div id="signin-error" class="form-feedback err" style="display:none;margin-bottom:14px"></div>
+          <div id="signin-feedback" class="form-feedback" style="display:none;margin-bottom:14px"></div>
 
-          <div style="display:flex;flex-direction:column;gap:12px">
-            <button id="google-signin-btn" class="cta-pill" style="width:100%;justify-content:center;padding:12px 20px" onclick="handleGoogleSignIn()">
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.24-.92 2.29-1.97 3v2.49h3.18c1.86-1.71 2.94-4.23 2.94-7.21 0-.44-.04-.86-.11-1.26z"/><path fill="currentColor" d="M12.17 22c2.66 0 4.89-.88 6.52-2.39l-3.18-2.49c-.88.59-2.01.95-3.34.95-2.57 0-4.74-1.73-5.52-4.07H3.36v2.57C4.98 19.79 8.31 22 12.17 22z"/><path fill="currentColor" d="M6.65 14c-.2-.59-.31-1.22-.31-1.88s.11-1.29.31-1.88V7.67H3.36A9.83 9.83 0 0 0 2.34 12.12c0 1.59.38 3.1 1.02 4.45L6.65 14z"/><path fill="currentColor" d="M12.17 6.17c1.45 0 2.75.5 3.77 1.48l2.83-2.83C17.05 3.22 14.83 2.24 12.17 2.24 8.31 2.24 4.98 4.45 3.36 7.67l3.29 2.57c.78-2.34 2.95-4.07 5.52-4.07z"/></svg>
-              <span>Continue with Google</span>
-            </button>
-            <button class="btn-outline" style="width:100%;justify-content:center;padding:11px 20px" onclick="navigateTo('#')">
-              Continue as Guest without signing in →
-            </button>
-          </div>
+          ${tabFormHtml}
 
-          <p style="font-size:12px;color:var(--text-subtle);margin-top:20px;text-align:center">
-            By signing in you agree to our
+          <div class="hairline-divider" style="margin:20px 0 16px"></div>
+
+          <button type="button" class="btn-outline" style="width:100%;justify-content:center;padding:10px 18px" onclick="navigateTo('#')">
+            Continue as Guest without signing in →
+          </button>
+
+          <p style="font-size:12px;color:var(--text-subtle);margin-top:16px;text-align:center">
+            By continuing you agree to our
             <a href="#legal/terms" class="text-link" onclick="event.preventDefault(); navigateTo('#legal/terms')">Terms of Service</a> and
             <a href="#legal/privacy" class="text-link" onclick="event.preventDefault(); navigateTo('#legal/privacy')">Privacy Policy</a>.
           </p>
@@ -633,10 +836,162 @@ function renderSignInPage() {
   `;
 }
 
+function showAuthFeedback(msg, isSuccess, targetId) {
+  const el = document.getElementById(targetId || "signin-feedback");
+  if (!el) return;
+  el.className = "form-feedback " + (isSuccess ? "ok" : "err");
+  el.textContent = msg;
+  el.style.display = "block";
+}
+
+async function handleEmailSignIn(e) {
+  e.preventDefault();
+  const email = $("#signin-email")?.value?.trim() || "";
+  const password = $("#signin-password")?.value || "";
+  const btn = $("#signin-submit-btn");
+  const fb = $("#signin-feedback");
+  if (fb) fb.style.display = "none";
+
+  if (!email || !password) {
+    showAuthFeedback("Please enter both your email address and password.", false);
+    return;
+  }
+
+  if (btn) { btn.disabled = true; btn.querySelector("span").textContent = "Signing in..."; }
+  try {
+    await window.PDFStudioFirebase.signInWithEmail({ email, password });
+    showToast("Signed in successfully ✓");
+    renderSignInPage("signin");
+  } catch (err) {
+    const msg = window.PDFStudioFirebase?.formatAuthError ? window.PDFStudioFirebase.formatAuthError(err) : (err?.message || "Sign-in failed.");
+    showAuthFeedback(msg, false);
+    if (btn) { btn.disabled = false; btn.querySelector("span").textContent = "Sign in"; }
+  }
+}
+
+async function handleEmailSignUp(e) {
+  e.preventDefault();
+  const displayName = $("#signup-name")?.value?.trim() || "";
+  const email = $("#signup-email")?.value?.trim() || "";
+  const password = $("#signup-password")?.value || "";
+  const confirm = $("#signup-confirm")?.value || "";
+  const btn = $("#signup-submit-btn");
+  const fb = $("#signin-feedback");
+  if (fb) fb.style.display = "none";
+
+  if (!displayName) {
+    showAuthFeedback("Please enter your full name.", false);
+    return;
+  }
+  if (password.length < 6) {
+    showAuthFeedback("Password must be at least 6 characters long.", false);
+    return;
+  }
+  if (password !== confirm) {
+    showAuthFeedback("Passwords do not match. Please re-enter the same password.", false);
+    return;
+  }
+
+  if (btn) { btn.disabled = true; btn.querySelector("span").textContent = "Creating account..."; }
+  try {
+    const res = await window.PDFStudioFirebase.signUpWithEmail({ displayName, email, password });
+    showToast(res.verificationSent ? "Account created! Check your inbox to verify ✓" : "Account created ✓");
+    renderSignInPage("signin");
+  } catch (err) {
+    const msg = window.PDFStudioFirebase?.formatAuthError ? window.PDFStudioFirebase.formatAuthError(err) : (err?.message || "Could not create account.");
+    showAuthFeedback(msg, false);
+    if (btn) { btn.disabled = false; btn.querySelector("span").textContent = "Create account"; }
+  }
+}
+
+async function handleForgotPassword(e) {
+  e.preventDefault();
+  const email = $("#forgot-email")?.value?.trim() || "";
+  const btn = $("#forgot-submit-btn");
+  const fb = $("#signin-feedback");
+  if (fb) fb.style.display = "none";
+
+  if (!email) {
+    showAuthFeedback("Please enter your account email address.", false);
+    return;
+  }
+
+  if (btn) { btn.disabled = true; btn.querySelector("span").textContent = "Sending link..."; }
+  try {
+    await window.PDFStudioFirebase.resetPassword(email);
+    showAuthFeedback(`Password reset link sent to ${email}. Check your inbox and spam folder to choose a new password.`, true);
+    showToast("Password reset email sent ✓");
+  } catch (err) {
+    const msg = window.PDFStudioFirebase?.formatAuthError ? window.PDFStudioFirebase.formatAuthError(err) : (err?.message || "Could not send reset email.");
+    showAuthFeedback(msg, false);
+  } finally {
+    if (btn) { btn.disabled = false; btn.querySelector("span").textContent = "Send reset link"; }
+  }
+}
+
+async function handleResendVerification() {
+  const btn = $("#resend-verify-btn");
+  if (btn) { btn.disabled = true; btn.textContent = "Sending..."; }
+  try {
+    await window.PDFStudioFirebase.resendVerificationEmail();
+    showAuthFeedback("Verification email sent! Please check your inbox and spam folder.", true, "account-feedback");
+    showToast("Verification email sent ✓");
+  } catch (err) {
+    const msg = window.PDFStudioFirebase?.formatAuthError ? window.PDFStudioFirebase.formatAuthError(err) : err.message;
+    showAuthFeedback(msg, false, "account-feedback");
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Resend Verification Email"; }
+  }
+}
+
+async function handleRefreshVerification() {
+  try {
+    const updated = await window.PDFStudioFirebase.refreshCurrentUser();
+    if (updated && updated.emailVerified) {
+      showToast("Email verified! Cloud sync is now active ✓");
+      renderSignInPage();
+    } else {
+      showAuthFeedback("Not verified yet — please click the link in your email inbox first, then click Refresh again.", false, "account-feedback");
+    }
+  } catch (err) {
+    showAuthFeedback(err?.message || "Could not refresh status.", false, "account-feedback");
+  }
+}
+
+async function handleUpdateDisplayName(e) {
+  e.preventDefault();
+  const inp = $("#acct-display-name");
+  const btn = $("#acct-save-name-btn");
+  const newName = inp ? inp.value.trim() : "";
+  if (!newName) return;
+  if (btn) { btn.disabled = true; btn.textContent = "Saving..."; }
+  try {
+    await window.PDFStudioFirebase.updateUserDisplayName(newName);
+    showToast("Profile name updated ✓");
+    renderSignInPage();
+  } catch (err) {
+    showAuthFeedback(err?.message || "Could not update name.", false, "account-feedback");
+    if (btn) { btn.disabled = false; btn.textContent = "Save name"; }
+  }
+}
+
+async function handleSignedInPasswordReset() {
+  const state = window.PDFStudioFirebase ? window.PDFStudioFirebase.getState() : { user: null };
+  if (!state.user?.email) return;
+  try {
+    await window.PDFStudioFirebase.resetPassword(state.user.email);
+    showAuthFeedback(`Password reset link sent to ${state.user.email}.`, true, "account-feedback");
+    showToast("Reset link sent ✓");
+  } catch (err) {
+    const msg = window.PDFStudioFirebase?.formatAuthError ? window.PDFStudioFirebase.formatAuthError(err) : err.message;
+    showAuthFeedback(msg, false, "account-feedback");
+  }
+}
+
 async function handleGoogleSignIn() {
   const btn = $("#google-signin-btn");
-  const errEl = $("#signin-error");
-  if (errEl) errEl.style.display = "none";
+  const fb = $("#signin-feedback");
+  if (fb) fb.style.display = "none";
   if (btn) {
     btn.disabled = true;
     btn.querySelector("span").textContent = "Signing in...";
@@ -646,12 +1001,8 @@ async function handleGoogleSignIn() {
     showToast("Signed in successfully ✓");
     renderSignInPage();
   } catch (err) {
-    if (errEl) {
-      errEl.style.display = "block";
-      errEl.textContent = err?.code === "auth/popup-closed-by-user"
-        ? "Sign-in popup was closed before completing."
-        : "Sign-in could not be completed. You can continue using all tools as a guest.";
-    }
+    const msg = window.PDFStudioFirebase?.formatAuthError ? window.PDFStudioFirebase.formatAuthError(err) : "Sign-in could not be completed. You can continue using all tools as a guest.";
+    showAuthFeedback(msg, false);
     if (btn) {
       btn.disabled = false;
       btn.querySelector("span").textContent = "Continue with Google";
@@ -664,7 +1015,7 @@ async function handleSignOut() {
     await window.PDFStudioFirebase.signOutUser();
   }
   showToast("Signed out — guest mode active");
-  renderSignInPage();
+  renderSignInPage("signin");
 }
 
 /* =========================================================================
@@ -739,14 +1090,57 @@ async function clearAllHistory() {
 }
 
 /* =========================================================================
-   COOKIE SETTINGS MODAL
+   COOKIE CONSENT BANNER & SETTINGS MODAL (PERSISTS IN STORAGE + COOKIE)
    ========================================================================= */
+function readConsentCookie() {
+  try {
+    const match = document.cookie.match(/(?:^|;\s*)pdfstudio_consent=([^;]+)/);
+    if (match) return JSON.parse(decodeURIComponent(match[1]));
+  } catch (e) {}
+  return null;
+}
+
+function writeConsentCookie(prefs) {
+  try {
+    const encoded = encodeURIComponent(JSON.stringify(prefs));
+    // Persist for 180 days with SameSite=Lax (standard web consent cookie)
+    document.cookie = `pdfstudio_consent=${encoded}; Max-Age=15552000; Path=/; SameSite=Lax`;
+  } catch (e) {}
+}
+
+function hasSavedCookieConsent() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("pdfstudio-cookies") || "null");
+    if (saved && saved.consentGiven) return true;
+  } catch (e) {}
+  const fromCookie = readConsentCookie();
+  return Boolean(fromCookie && fromCookie.consentGiven);
+}
+
 function getCookiePrefs() {
   try {
     const saved = JSON.parse(localStorage.getItem("pdfstudio-cookies") || "null");
     if (saved) return saved;
   } catch (e) {}
-  return { essential: true, preferences: true, analytics: false };
+  const fromCookie = readConsentCookie();
+  if (fromCookie) return fromCookie;
+  return { essential: true, preferences: true, analytics: false, consentGiven: false };
+}
+
+function initCookieConsentBanner() {
+  const banner = $("#cookie-consent-banner");
+  if (!banner) return;
+  // Standard Google/GDPR flow: show once on first visit; never re-open once choice is recorded
+  if (!hasSavedCookieConsent()) {
+    banner.classList.add("visible");
+  } else {
+    banner.classList.remove("visible");
+  }
+}
+
+function hideCookieConsentBanner() {
+  const banner = $("#cookie-consent-banner");
+  if (banner) banner.classList.remove("visible");
 }
 
 function openCookieSettings() {
@@ -757,6 +1151,7 @@ function openCookieSettings() {
   const anaChk = $("#cookie-analytics-toggle");
   if (prefChk) prefChk.checked = Boolean(prefs.preferences);
   if (anaChk) anaChk.checked = Boolean(prefs.analytics);
+  hideCookieConsentBanner();
   modal.classList.add("open");
 }
 
@@ -765,16 +1160,27 @@ function closeCookieSettings() {
   if (modal) modal.classList.remove("open");
 }
 
-function saveCookieSettings(acceptAll) {
-  const prefs = acceptAll
-    ? { essential: true, preferences: true, analytics: true }
-    : {
-        essential: true,
-        preferences: Boolean($("#cookie-pref-toggle")?.checked),
-        analytics: Boolean($("#cookie-analytics-toggle")?.checked)
-      };
-  localStorage.setItem("pdfstudio-cookies", JSON.stringify(prefs));
+function saveCookieSettings(mode) {
+  let prefs;
+  if (mode === true || mode === "all") {
+    prefs = { essential: true, preferences: true, analytics: true, consentGiven: true, updatedAt: Date.now() };
+  } else if (mode === "essential") {
+    prefs = { essential: true, preferences: false, analytics: false, consentGiven: true, updatedAt: Date.now() };
+  } else {
+    prefs = {
+      essential: true,
+      preferences: Boolean($("#cookie-pref-toggle")?.checked),
+      analytics: Boolean($("#cookie-analytics-toggle")?.checked),
+      consentGiven: true,
+      updatedAt: Date.now()
+    };
+  }
+  try {
+    localStorage.setItem("pdfstudio-cookies", JSON.stringify(prefs));
+  } catch (e) {}
+  writeConsentCookie(prefs);
   closeCookieSettings();
+  hideCookieConsentBanner();
   showToast("Cookie preferences saved ✓");
 }
 

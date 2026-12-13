@@ -5,12 +5,13 @@
 
 const CATEGORIES = [
   { id: "all", name: "All Tools", icon: "✨" },
+  { id: "verify", name: "Signature & e-Cert Verify", icon: "✓", engine: "verify_engine" },
   { id: "pdf", name: "PDF & Docs", icon: "📄", engine: "pdf_engine.wasm" },
+  { id: "image", name: "Image Studio", icon: "🖼️", engine: "image_engine.wasm" },
   { id: "dev", name: "Dev & Code", icon: "⚡", engine: "dev_engine.wasm" },
   { id: "text", name: "Text & Strings", icon: "📝", engine: "text_engine.wasm" },
   { id: "calc", name: "Calculators", icon: "🧮", engine: "calc_engine.wasm" },
   { id: "unit", name: "Unit Converters", icon: "📐", engine: "unit_engine.wasm" },
-  { id: "image", name: "Image & Media", icon: "🖼️", engine: "image_engine.wasm" },
   { id: "data", name: "Data & Tables", icon: "📊", engine: "data_engine.wasm" },
   { id: "security", name: "Security & Auth", icon: "🔒", engine: "security_engine.wasm" },
   { id: "seo", name: "SEO & Web", icon: "🌐", engine: "seo_web_engine.wasm" },
@@ -19,7 +20,359 @@ const CATEGORIES = [
 
 const TOOLS = [
   // =========================================================================
-  // 1. PDF & DOCUMENTS (10 Tools) - pdf_engine.wasm
+  // 0. DIGITAL SIGNATURE & ONLINE e-CERTIFICATE VERIFICATION ENGINE (3 Tools)
+  // =========================================================================
+  {
+    id: "verify-pdf-signature",
+    name: "Verify Digital Signature & e-Certificate",
+    category: "verify",
+    ui_template: "file_document",
+    wasm_module: "verify_engine",
+    icon: "✓",
+    desc: "Cryptographic PKCS#7 integrity check, CCA/CA chain validation, expiry & tamper screening, audit trail, JSON report, and stamped PDF copy.",
+    tags: ["verify", "signature", "dsc", "esign", "certificate", "cca", "tamper", "audit", "pdf"]
+  },
+  {
+    id: "verify-handwritten-signature",
+    name: "Handwritten Signature Comparison & Forgery Check",
+    category: "verify",
+    ui_template: "file_document",
+    wasm_module: "verify_engine",
+    icon: "✒",
+    desc: "Compare a questioned handwritten signature against a reference file for stroke geometry, pressure rhythm, and cut-and-paste fraud detection.",
+    tags: ["handwritten", "signature", "compare", "forgery", "fraud", "verify"]
+  },
+  {
+    id: "verify-xml-docx-integrity",
+    name: "Document Hash & Signature Inspector (PDF / XML / DOCX)",
+    category: "verify",
+    ui_template: "file_document",
+    wasm_module: "verify_engine",
+    icon: "#",
+    desc: "Compute SHA-256 & SHA-512 integrity hashes and detect embedded PKCS#7, XMLDSig, or OOXML digital certificates.",
+    tags: ["xml", "docx", "pdf", "hash", "sha256", "xmldsig", "integrity", "verify"]
+  },
+
+  // =========================================================================
+  // 1. PDF POWER SUITE (Compress, Resize, Merge, Convert, Edit, Sign, Organize, Security)
+  // =========================================================================
+  {
+    id: "pdf-protect",
+    name: "Password Protect PDF",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "🔒",
+    desc: "Encrypt your PDF with user/owner passwords and restrict printing, copying, or editing permissions.",
+    tags: ["pdf", "protect", "encrypt", "password", "lock", "security"]
+  },
+  {
+    id: "pdf-unlock",
+    name: "Unlock PDF",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "🔓",
+    desc: "Remove password protection and permission locks from an encrypted PDF file you own.",
+    tags: ["pdf", "unlock", "decrypt", "remove password", "security"]
+  },
+  {
+    id: "pdf-compress",
+    name: "PDF Compressor (Keeps Text)",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "🗜",
+    desc: "Reduce PDF file size cleanly while preserving selectable text, or switch to balanced/maximum compression.",
+    tags: ["pdf", "compress", "shrink", "optimize", "keeps text"]
+  },
+  {
+    id: "pdf-resize-kb",
+    name: "Resize PDF in KB (100KB / 200KB Target)",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "KB",
+    desc: "Shrink any PDF to fit an exact kilobyte limit (50KB, 100KB, 200KB, 500KB) for strict form & portal uploads.",
+    tags: ["pdf", "resize", "kb", "100kb", "200kb", "compress", "target size"]
+  },
+  {
+    id: "pdf-increase-size",
+    name: "Increase PDF File Size",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "▲",
+    desc: "Safely increase a PDF's file size to meet minimum KB/MB upload requirements without modifying page visuals.",
+    tags: ["pdf", "increase", "size", "pad", "minimum"]
+  },
+  {
+    id: "pdf-merge-compress",
+    name: "Merge & Compress PDF",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "⊕",
+    desc: "Combine multiple PDF documents and shrink the combined file to a target KB limit in a single step.",
+    tags: ["pdf", "merge", "compress", "combine", "target kb"]
+  },
+  {
+    id: "pdf-merge-images",
+    name: "Merge PDFs & Images",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "⊞",
+    desc: "Combine PDF documents and JPG, PNG, or WebP photos into a single cleanly formatted PDF.",
+    tags: ["pdf", "merge", "images", "jpg", "png", "combine"]
+  },
+  {
+    id: "convert-to-pdf",
+    name: "Convert to PDF (Word, Excel, TXT, HTML, EPUB, Images)",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "→P",
+    desc: "Turn Word (.docx/.doc), CSV/Excel spreadsheets, plain text, Markdown, HTML, EPUB, and images into PDFs.",
+    tags: ["convert", "word", "docx", "excel", "csv", "txt", "epub", "html", "image", "pdf"]
+  },
+  {
+    id: "convert-from-pdf",
+    name: "Convert from PDF (Word, Excel, JPG, PNG)",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "P→",
+    desc: "Export PDF pages into editable Word (.doc) documents, Excel (.csv) tables, or high-resolution JPG/PNG images.",
+    tags: ["convert", "pdf to word", "pdf to excel", "pdf to jpg", "pdf to png", "export"]
+  },
+  {
+    id: "pdf-edit-online",
+    name: "Edit PDF Online (Text, Images & Shapes)",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "✎",
+    desc: "Interactively add or modify text with custom fonts/colors, insert images or logos, and draw shape blocks on any page.",
+    tags: ["pdf", "edit", "text", "shapes", "images", "annotate"]
+  },
+  {
+    id: "pdf-fill-form",
+    name: "Fill PDF Form",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "☑",
+    desc: "Auto-detect interactive PDF form fields and checkboxes, fill values cleanly, and flatten before downloading.",
+    tags: ["pdf", "form", "fill", "checkbox", "acroform"]
+  },
+  {
+    id: "pdf-redact-highlight",
+    name: "PDF Redactor & Highlighter",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "■",
+    desc: "Drag rectangles over PDF pages to permanently black out sensitive info or apply translucent color highlights.",
+    tags: ["pdf", "redact", "blackout", "highlight", "privacy"]
+  },
+  {
+    id: "pdf-contrast-bw",
+    name: "PDF Contrast & Black/White Scan Editor",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "◐",
+    desc: "Brighten faded scans, boost contrast, or convert pages to crisp grayscale or pure black-and-white print mode.",
+    tags: ["pdf", "contrast", "brightness", "grayscale", "black white", "scan"]
+  },
+  {
+    id: "pdf-ocr-word-count",
+    name: "PDF OCR & Word Counter",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "Aa",
+    desc: "Extract selectable text and count words instantly, plus run scanned-document OCR for image-only PDFs.",
+    tags: ["pdf", "ocr", "word counter", "scan", "text extraction"]
+  },
+  {
+    id: "pdf-organize-pages",
+    name: "PDF Page Management (Reorder, Rotate & Delete)",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "▤",
+    desc: "Visually inspect page thumbnails to rearrange page order, rotate individual pages 90°, or delete unwanted sheets.",
+    tags: ["pdf", "organize", "reorder", "rotate", "delete", "pages"]
+  },
+  {
+    id: "pdf-page-bates-numbers",
+    name: "PDF Page & Legal Bates Numbering",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "#1",
+    desc: "Stamp standard Page X of Y footers or legal Bates numbering prefixes (e.g. CASE-000001) across every page.",
+    tags: ["pdf", "page numbers", "bates", "legal", "numbering"]
+  },
+  {
+    id: "pdf-page-size-layout",
+    name: "PDF Page Size & N-Up Sheet Layout",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "⊞",
+    desc: "Resize pages to A4, Letter, Legal, or A3, or combine 2, 4, or 6 pages onto a single printable handout sheet.",
+    tags: ["pdf", "a4", "letter", "n-up", "layout", "2-up", "4-up", "6-up"]
+  },
+  {
+    id: "pdf-cropper",
+    name: "PDF Cropper & Meesho / Flipkart Label Crop",
+    category: "pdf",
+    ui_template: "file_document",
+    wasm_module: "pdf_engine.wasm",
+    icon: "⌌",
+    desc: "Trim custom margins, extract page images, or one-click crop shipping labels specifically for Meesho and Flipkart.",
+    tags: ["pdf", "crop", "margins", "meesho", "flipkart", "shipping label"]
+  },
+
+  // =========================================================================
+  // 1B. IMAGE STUDIO SUITE (Optimize, Create, Modify, Convert, Security)
+  // =========================================================================
+  {
+    id: "img-compress",
+    name: "Compress Image (JPG, PNG, WebP, SVG, GIF)",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "🗜",
+    desc: "Shrink image file sizes with live quality control and before/after size comparison right in your browser.",
+    tags: ["image", "compress", "optimize", "jpg", "png", "webp", "svg", "gif"]
+  },
+  {
+    id: "img-upscale",
+    name: "Upscale Image (2× / 3× / 4× HD)",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "⤢",
+    desc: "Enlarge image resolution cleanly up to 4× with bicubic interpolation and unsharp edge detail restoration.",
+    tags: ["image", "upscale", "enlarge", "hd", "sharpen", "resolution"]
+  },
+  {
+    id: "img-remove-bg",
+    name: "Remove Image Background",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "◫",
+    desc: "Isolate subjects and erase backgrounds automatically with tolerance, edge feathering, and click-to-sample refinement.",
+    tags: ["image", "remove background", "transparent", "png", "cutout"]
+  },
+  {
+    id: "img-photo-editor",
+    name: "Photo Editor (Filters, Frames, Text & Stickers)",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "✦",
+    desc: "Enhance pictures with brightness, contrast, saturation, filter presets, frames, captions, and badges.",
+    tags: ["image", "photo editor", "filters", "frames", "stickers", "effects"]
+  },
+  {
+    id: "img-meme-generator",
+    name: "Meme Generator",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "Aa",
+    desc: "Caption custom images or built-in templates with classic bold outlined top and bottom meme typography.",
+    tags: ["image", "meme", "generator", "caption", "template"]
+  },
+  {
+    id: "img-resize",
+    name: "Resize Image (Pixels or Percentage)",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "↔",
+    desc: "Change image dimensions by exact width/height pixels with aspect ratio lock or one-click percentage scaling.",
+    tags: ["image", "resize", "dimensions", "pixels", "scale"]
+  },
+  {
+    id: "img-crop",
+    name: "Crop Image (Manual & Aspect Ratio Presets)",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "✂",
+    desc: "Trim images manually or snap cleanly to 1:1 Square, 16:9 Wide, 4:3 Classic, and 9:16 Story aspect ratios.",
+    tags: ["image", "crop", "trim", "aspect ratio", "square"]
+  },
+  {
+    id: "img-rotate-batch",
+    name: "Rotate Images (Batch)",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "↻",
+    desc: "Rotate multiple landscape or portrait images at once by 90°, 180°, or 270° and download immediately.",
+    tags: ["image", "rotate", "batch", "bulk", "orientation"]
+  },
+  {
+    id: "img-convert-to-jpg",
+    name: "Convert to JPG (Bulk)",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "→J",
+    desc: "Turn PNG, GIF, WebP, SVG, BMP, and AVIF images into crisp JPG files in bulk with custom quality.",
+    tags: ["image", "convert", "to jpg", "png to jpg", "webp to jpg", "bulk"]
+  },
+  {
+    id: "img-convert-from-jpg",
+    name: "Convert from JPG (PNG, WebP, GIF)",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "J→",
+    desc: "Convert JPG photographs into lossless PNG, compact WebP, or static GIF image formats.",
+    tags: ["image", "convert", "from jpg", "jpg to png", "jpg to gif", "webp"]
+  },
+  {
+    id: "img-html-to-image",
+    name: "HTML to Image (JPG, PNG, SVG)",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "</>",
+    desc: "Render HTML and CSS snippets or cards cleanly into downloadable PNG, JPG, or SVG images.",
+    tags: ["html", "image", "capture", "svg", "png", "jpg", "screenshot"]
+  },
+  {
+    id: "img-watermark",
+    name: "Watermark Image (Text & Logo)",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "©",
+    desc: "Stamp custom text or logo overlays across images with diagonal, corner, or tiled watermark layouts.",
+    tags: ["image", "watermark", "logo", "copyright", "stamp"]
+  },
+  {
+    id: "img-blur-face",
+    name: "Blur Face & Privacy Redact",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "◉",
+    desc: "Auto-detect faces or drag custom privacy blur regions over sensitive image details with adjustable blur strength.",
+    tags: ["image", "blur", "face", "privacy", "redact", "censor"]
+  },
+
+  // =========================================================================
+  // 1C. CORE PDF & DOCUMENT TOOLS - pdf_engine.wasm
   // =========================================================================
   {
     id: "pdf-reader",
@@ -73,13 +426,13 @@ const TOOLS = [
   },
   {
     id: "pdf-watermark",
-    name: "PDF Watermark & Stamp Stamping",
+    name: "PDF Watermark & Add Image",
     category: "pdf",
     ui_template: "file_document",
     wasm_module: "pdf_engine.wasm",
     icon: "🛡️",
-    desc: "Stamp confidential, draft, or copyright watermark text diagonally across every page of your PDF.",
-    tags: ["pdf", "watermark", "stamp", "protect"]
+    desc: "Stamp custom text, logos, or photo overlays with configurable opacity and rotation across every PDF page.",
+    tags: ["pdf", "watermark", "logo", "image", "stamp", "protect"]
   },
   {
     id: "pdf-n-up",
@@ -103,13 +456,13 @@ const TOOLS = [
   },
   {
     id: "pdf-sign",
-    name: "PDF Signature Stamping & Verification",
+    name: "Sign PDF (Draw, Type, Upload & e-Sign)",
     category: "pdf",
     ui_template: "file_document",
     wasm_module: "pdf_engine.wasm",
     icon: "✍️",
-    desc: "Place drawn or digital cryptographic signature stamps onto any document page with audit verification.",
-    tags: ["pdf", "sign", "verify", "signature", "audit"]
+    desc: "Draw on a signature pad, type script signatures, or upload a signature PNG onto any page with digital verification stamp.",
+    tags: ["pdf", "sign", "esign", "draw", "signature", "audit"]
   },
   {
     id: "pdf-metadata-cleaner",
