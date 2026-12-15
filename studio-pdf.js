@@ -86,6 +86,22 @@ function toolHeaderShell(tool) {
   `;
 }
 
+/* Helper: Convert any image data URL (PNG, JPG, WebP, SVG, GIF) safely to PNG bytes for pdf-lib */
+async function embedAnyImageIntoPdf(doc, dataUrl) {
+  const img = await new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => reject(new Error("Could not decode uploaded image"));
+    im.src = dataUrl;
+  });
+  const cv = document.createElement("canvas");
+  cv.width = img.naturalWidth || 1;
+  cv.height = img.naturalHeight || 1;
+  cv.getContext("2d").drawImage(img, 0, 0);
+  const pngBlob = await new Promise((r) => cv.toBlob(r, "image/png"));
+  return await doc.embedPng(await pngBlob.arrayBuffer());
+}
+
 /* Helper: Render PDF page to offscreen canvas and return dataURL */
 async function renderPdfPageToCanvas(pdfjsDoc, pageNum, scale = 1.5, filterCss = "none") {
   const page = await pdfjsDoc.getPage(pageNum);
@@ -1081,8 +1097,7 @@ function renderPdfEditOnlineTool(tool) {
         const w = a.wPct * width, h = a.hPct * height;
         p.drawRectangle({ x, y: yTop - h, width: w, height: h, color: hexToRgb(a.color) });
       } else if (a.type === "img" && a.imgDataUrl) {
-        const buf = await fetch(a.imgDataUrl).then((r) => r.arrayBuffer());
-        const embedded = a.imgDataUrl.includes("image/png") ? await doc.embedPng(buf) : await doc.embedJpg(buf);
+        const embedded = await embedAnyImageIntoPdf(doc, a.imgDataUrl);
         const w = a.wPct * width, h = a.hPct * height;
         p.drawImage(embedded, { x, y: yTop - h, width: w, height: h });
       }
@@ -1121,7 +1136,7 @@ function renderPdfAdvancedSignTool(tool) {
               </select>
             </div>
             <div id="sg-draw-wrap">
-              <canvas id="sg-pad" width="320" height="110" style="width:100%;height:110px;background:#fff;border:1px solid var(--line-strong);border-radius:8px;cursor:crosshair"></canvas>
+              <canvas id="sg-pad" width="320" height="110" style="width:100%;height:110px;background:#fff;border:1px solid var(--line-strong);border-radius:8px;cursor:crosshair;touch-action:none"></canvas>
               <button type="button" class="panel-btn" id="sg-clear-pad" style="margin-top:6px">Clear Pad</button>
             </div>
             <div id="sg-type-wrap" style="display:none" class="form-field">
@@ -1252,8 +1267,7 @@ function renderPdfAdvancedSignTool(tool) {
     const boxW = width * 0.28, boxH = height * 0.08;
     const x = sigX * width, y = height - (sigY * height) - boxH;
     if (sigPngUrl) {
-      const buf = await fetch(sigPngUrl).then((r) => r.arrayBuffer());
-      const img = sigPngUrl.includes("image/png") ? await doc.embedPng(buf) : await doc.embedJpg(buf);
+      const img = await embedAnyImageIntoPdf(doc, sigPngUrl);
       page.drawImage(img, { x, y, width: boxW, height: boxH });
     }
     const font = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
@@ -1401,7 +1415,7 @@ function renderPdfRedactHighlightTool(tool) {
           </div>
           <div class="panel-body" style="padding:0">
             <div class="pdf-viewer-canvas-wrap">
-              <canvas id="rh-canvas" style="display:none;cursor:crosshair"></canvas>
+              <canvas id="rh-canvas" style="display:none;cursor:crosshair;touch-action:none"></canvas>
               <div id="rh-ph" style="color:var(--text-muted);padding:60px 20px">Upload a PDF to redact sensitive details or highlight text.</div>
             </div>
           </div>
@@ -1410,15 +1424,16 @@ function renderPdfRedactHighlightTool(tool) {
     </div>
   `;
 
-  async function redraw(tempBox = null) {
-    if (!jsDoc) return;
-    const page = await jsDoc.getPage(curPage);
-    const vp = page.getViewport({ scale: 1.3 });
+  let cachedBaseCanvas = null;
+  let cachedPageNum = -1;
+
+  function drawBoxesOverlay(tempBox = null) {
+    if (!cachedBaseCanvas) return;
     const cv = $("#rh-canvas");
     cv.style.display = "block"; $("#rh-ph").style.display = "none";
-    cv.width = vp.width; cv.height = vp.height;
+    cv.width = cachedBaseCanvas.width; cv.height = cachedBaseCanvas.height;
     const ctx = cv.getContext("2d");
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    ctx.drawImage(cachedBaseCanvas, 0, 0);
 
     const list = [...boxes.filter((b) => b.page === curPage)];
     if (tempBox) list.push(tempBox);
@@ -1429,13 +1444,22 @@ function renderPdfRedactHighlightTool(tool) {
     $("#rh-pg").textContent = `${curPage} / ${jsDoc.numPages}`;
   }
 
+  async function redraw(tempBox = null) {
+    if (!jsDoc) return;
+    if (!cachedBaseCanvas || cachedPageNum !== curPage) {
+      cachedBaseCanvas = await renderPdfPageToCanvas(jsDoc, curPage, 1.3);
+      cachedPageNum = curPage;
+    }
+    drawBoxesOverlay(tempBox);
+  }
+
   const cv = $("#rh-canvas");
-  const norm = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
-  cv.onpointerdown = (e) => { if (!jsDoc) return; dragStart = norm(e); };
+  const norm = (e) => { const r = cv.getBoundingClientRect(); return { x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) }; };
+  cv.onpointerdown = (e) => { if (!jsDoc) return; cv.setPointerCapture(e.pointerId); dragStart = norm(e); };
   cv.onpointermove = (e) => {
     if (!dragStart) return;
     const cur = norm(e);
-    redraw({ page: curPage, mode: $("#rh-mode").value, x: Math.min(dragStart.x, cur.x), y: Math.min(dragStart.y, cur.y), w: Math.abs(cur.x - dragStart.x), h: Math.abs(cur.y - dragStart.y) });
+    drawBoxesOverlay({ page: curPage, mode: $("#rh-mode").value, x: Math.min(dragStart.x, cur.x), y: Math.min(dragStart.y, cur.y), w: Math.abs(cur.x - dragStart.x), h: Math.abs(cur.y - dragStart.y) });
   };
   cv.onpointerup = (e) => {
     if (!dragStart) return;
@@ -1445,16 +1469,16 @@ function renderPdfRedactHighlightTool(tool) {
       boxes.push({ page: curPage, mode: $("#rh-mode").value, x: Math.min(dragStart.x, cur.x), y: Math.min(dragStart.y, cur.y), w, h });
     }
     dragStart = null;
-    redraw();
+    drawBoxesOverlay();
   };
 
   $("#rh-prev").onclick = () => { if (jsDoc && curPage > 1) { curPage--; redraw(); } };
   $("#rh-next").onclick = () => { if (jsDoc && curPage < jsDoc.numPages) { curPage++; redraw(); } };
-  $("#rh-undo").onclick = () => { boxes.pop(); redraw(); };
-  $("#rh-clear").onclick = () => { boxes = []; redraw(); };
+  $("#rh-undo").onclick = () => { boxes.pop(); drawBoxesOverlay(); };
+  $("#rh-clear").onclick = () => { boxes = []; drawBoxesOverlay(); };
 
   const drop = $("#rh-drop"), inp = $("#rh-inp");
-  const load = async (f) => { fileName = f.name; fileBytes = new Uint8Array(await f.arrayBuffer()); jsDoc = await pdfjsLib.getDocument({ data: fileBytes.slice() }).promise; curPage = 1; boxes = []; redraw(); };
+  const load = async (f) => { fileName = f.name; fileBytes = new Uint8Array(await f.arrayBuffer()); jsDoc = await pdfjsLib.getDocument({ data: fileBytes.slice() }).promise; curPage = 1; boxes = []; cachedBaseCanvas = null; cachedPageNum = -1; redraw(); };
   drop.onclick = () => inp.click();
   inp.onchange = (e) => { if (e.target.files[0]) load(e.target.files[0]); };
   drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("dragover"); };
@@ -1551,8 +1575,7 @@ function renderPdfAdvancedWatermarkTool(tool) {
 
     if ($("#wm-type").value === "image") {
       if (!logoUrl) { showToast("Upload a logo image first"); return; }
-      const buf = await fetch(logoUrl).then((r) => r.arrayBuffer());
-      const img = logoUrl.includes("image/png") ? await doc.embedPng(buf) : await doc.embedJpg(buf);
+      const img = await embedAnyImageIntoPdf(doc, logoUrl);
       doc.getPages().forEach((p) => {
         const { width, height } = p.getSize();
         const w = Math.min(width * 0.45, img.width);
@@ -1817,7 +1840,11 @@ function renderPdfOrganizePagesTool(tool) {
   };
 
   $("#org-upload-btn").onclick = () => $("#org-inp").click();
-  $("#org-drop").onclick = () => $("#org-inp").click();
+  const orgDrop = $("#org-drop");
+  orgDrop.onclick = () => $("#org-inp").click();
+  orgDrop.ondragover = (e) => { e.preventDefault(); orgDrop.classList.add("dragover"); };
+  orgDrop.ondragleave = () => orgDrop.classList.remove("dragover");
+  orgDrop.ondrop = (e) => { e.preventDefault(); orgDrop.classList.remove("dragover"); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); };
   $("#org-inp").onchange = (e) => { if (e.target.files[0]) load(e.target.files[0]); };
 
   $("#org-export-btn").onclick = async () => {
@@ -1888,6 +1915,9 @@ function renderPdfPageBatesTool(tool) {
   const load = async (f) => { fileName = f.name; fileBytes = new Uint8Array(await f.arrayBuffer()); $("#bn-fn").textContent = `Loaded: ${f.name}`; };
   drop.onclick = () => inp.click();
   inp.onchange = (e) => { if (e.target.files[0]) load(e.target.files[0]); };
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("dragover"); };
+  drop.ondragleave = () => drop.classList.remove("dragover");
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("dragover"); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); };
 
   $("#bn-run").onclick = async () => {
     if (!fileBytes) { showToast("Upload a PDF first"); return; }
@@ -1960,6 +1990,9 @@ function renderPdfPageSizeLayoutTool(tool) {
   const load = async (f) => { fileName = f.name; fileBytes = new Uint8Array(await f.arrayBuffer()); $("#lay-fn").textContent = `Loaded: ${f.name}`; };
   drop.onclick = () => inp.click();
   inp.onchange = (e) => { if (e.target.files[0]) load(e.target.files[0]); };
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("dragover"); };
+  drop.ondragleave = () => drop.classList.remove("dragover");
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("dragover"); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); };
 
   $("#lay-run").onclick = async () => {
     if (!fileBytes) { showToast("Upload a PDF first"); return; }
@@ -2047,6 +2080,9 @@ function renderPdfCropperTool(tool) {
   const load = async (f) => { fileName = f.name; fileBytes = new Uint8Array(await f.arrayBuffer()); $("#crp-fn").textContent = `Loaded: ${f.name} (${formatSize(f.size)})`; };
   drop.onclick = () => inp.click();
   inp.onchange = (e) => { if (e.target.files[0]) load(e.target.files[0]); };
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("dragover"); };
+  drop.ondragleave = () => drop.classList.remove("dragover");
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("dragover"); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); };
 
   $("#crp-run").onclick = async () => {
     if (!fileBytes) { showToast("Upload a PDF first"); return; }
@@ -2066,10 +2102,18 @@ function renderPdfCropperTool(tool) {
 
   $("#crp-img-btn").onclick = async () => {
     if (!fileBytes) { showToast("Upload a PDF first"); return; }
+    const l = Number($("#crp-l").value) / 100, r = Number($("#crp-r").value) / 100, t = Number($("#crp-t").value) / 100, b = Number($("#crp-b").value) / 100;
     const jsDoc = await pdfjsLib.getDocument({ data: fileBytes.slice() }).promise;
-    const cv = await renderPdfPageToCanvas(jsDoc, 1, 2.0);
-    const blob = await fetch(cv.toDataURL("image/png")).then((r) => r.blob());
-    bindDownloadCard("crp", blob, fileName.replace(/\.pdf$/i, "") + "-page1.png", `PNG Image · ${cv.width}×${cv.height}px`);
-    showToast("Page image extracted ✓");
+    const fullCv = await renderPdfPageToCanvas(jsDoc, 1, 2.0);
+    const sx = Math.round(fullCv.width * l);
+    const sy = Math.round(fullCv.height * t);
+    const sw = Math.max(20, Math.round(fullCv.width * (1 - l - r)));
+    const sh = Math.max(20, Math.round(fullCv.height * (1 - t - b)));
+    const cropCv = document.createElement("canvas");
+    cropCv.width = sw; cropCv.height = sh;
+    cropCv.getContext("2d").drawImage(fullCv, sx, sy, sw, sh, 0, 0, sw, sh);
+    const blob = await new Promise((res) => cropCv.toBlob(res, "image/png"));
+    bindDownloadCard("crp", blob, fileName.replace(/\.pdf$/i, "") + "-cropped-page1.png", `Cropped PNG · ${sw}×${sh}px`);
+    showToast("Cropped page image extracted ✓");
   };
 }

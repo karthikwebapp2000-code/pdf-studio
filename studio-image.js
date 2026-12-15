@@ -1,6 +1,6 @@
 /**
  * PDF Studio — Interactive Image Studio Suite (13 Tools)
- * Optimize (Compress, Upscale, Remove Background), Create (Photo Editor, Meme Generator),
+ * Optimize (Compress, Upscale, AI Remove Background Studio), Create (Photo Editor, Meme Generator),
  * Modify (Resize, Crop, Batch Rotate), Convert (To JPG, From JPG, HTML to Image),
  * Security (Watermark Image, Blur Face & Privacy Redact).
  */
@@ -25,19 +25,73 @@ window.isAdvancedImageTool = (id) => IMAGE_STUDIO_IDS.has(id);
 
 function loadImageFromFile(file) {
   return new Promise((resolve, reject) => {
+    if (!file) {
+      reject(new Error("No image file selected."));
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
       img.onload = () => resolve({ img, dataUrl: reader.result, file });
-      img.onerror = reject;
+      img.onerror = () => reject(new Error(`Could not decode image: ${file.name || "file"}`));
       img.src = reader.result;
     };
-    reader.onerror = reject;
+    reader.onerror = () => reject(new Error(`Failed to read file: ${file.name || "file"}`));
     reader.readAsDataURL(file);
   });
 }
 
-function canvasToBlob(canvas, mime = "image/png", quality = 0.9) {
+function loadImageFromBlobOrUrl(blobOrUrl, name = "image.png") {
+  return new Promise((resolve, reject) => {
+    const isBlob = blobOrUrl instanceof Blob;
+    const url = isBlob ? URL.createObjectURL(blobOrUrl) : blobOrUrl;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      resolve({
+        img,
+        dataUrl: url,
+        file: isBlob ? new File([blobOrUrl], name, { type: blobOrUrl.type || "image/png" }) : { name, size: 0, type: "image/png" },
+        revoke: () => { if (isBlob) URL.revokeObjectURL(url); }
+      });
+    };
+    img.onerror = () => {
+      if (isBlob) URL.revokeObjectURL(url);
+      reject(new Error("Failed to load image preview."));
+    };
+    img.src = url;
+  });
+}
+
+function bindImageDropZone(drop, inp, onFiles, multiple = false) {
+  if (!drop || !inp) return;
+  drop.onclick = () => inp.click();
+  inp.onchange = async (e) => {
+    const list = Array.from(e.target.files || []).filter((f) => f.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp|svg|avif)$/i.test(f.name));
+    if (!list.length) return;
+    try {
+      await onFiles(multiple ? list : list[0]);
+    } catch (err) {
+      showToast(err?.message || "Failed to load image");
+    }
+    inp.value = "";
+  };
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("dragover"); };
+  drop.ondragleave = () => drop.classList.remove("dragover");
+  drop.ondrop = async (e) => {
+    e.preventDefault();
+    drop.classList.remove("dragover");
+    const list = Array.from(e.dataTransfer?.files || []).filter((f) => f.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp|svg|avif)$/i.test(f.name));
+    if (!list.length) { showToast("Please drop a valid image file"); return; }
+    try {
+      await onFiles(multiple ? list : list[0]);
+    } catch (err) {
+      showToast(err?.message || "Failed to load image");
+    }
+  };
+}
+
+function canvasToBlob(canvas, mime = "image/png", quality = 0.92) {
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), mime, quality));
 }
 
@@ -88,6 +142,9 @@ window.renderAdvancedImageTool = function (tool) {
    ========================================================================= */
 function renderImgCompress(tool) {
   let loaded = null;
+  let lastPreviewUrl = null;
+  let blobTimer = null;
+
   app.innerHTML = `
     <div class="tool-view page-enter">
       ${toolHeaderShell(tool)}
@@ -113,9 +170,9 @@ function renderImgCompress(tool) {
         </div>
         <div class="panel">
           <div class="panel-head"><span>Compressed Preview</span></div>
-          <div class="panel-body" style="display:grid;place-items:center;min-height:360px">
-            <img id="ic-prev" style="max-width:100%;max-height:460px;border-radius:8px;display:none" alt="Preview">
-            <span id="ic-ph" style="color:var(--text-muted)">Upload an image to compare quality and file size.</span>
+          <div class="panel-body studio-img-stage">
+            <img id="ic-prev" style="display:none" alt="Preview">
+            <span id="ic-ph" style="color:var(--text-muted);text-align:center">Upload an image to compare quality and file size.</span>
           </div>
         </div>
       </div>
@@ -133,22 +190,31 @@ function renderImgCompress(tool) {
     if (fmt === "image/jpeg") { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cv.width, cv.height); }
     ctx.drawImage(loaded.img, 0, 0);
     const blob = await canvasToBlob(cv, fmt, q);
-    const url = URL.createObjectURL(blob);
-    $("#ic-prev").src = url; $("#ic-prev").style.display = "block"; $("#ic-ph").style.display = "none";
+    if (!blob) return;
+    if (lastPreviewUrl) URL.revokeObjectURL(lastPreviewUrl);
+    lastPreviewUrl = URL.createObjectURL(blob);
+    $("#ic-prev").src = lastPreviewUrl; $("#ic-prev").style.display = "block"; $("#ic-ph").style.display = "none";
     $("#ic-k2").textContent = formatSize(blob.size);
     const ext = fmt === "image/webp" ? "webp" : fmt === "image/png" ? "png" : "jpg";
-    const pct = Math.max(0, (1 - blob.size / loaded.file.size) * 100).toFixed(1);
+    const pct = loaded.file.size ? Math.max(0, (1 - blob.size / loaded.file.size) * 100).toFixed(1) : "0.0";
     bindDownloadCard("ic", blob, loaded.file.name.replace(/\.[^.]+$/, "") + `-compressed.${ext}`, `${formatSize(blob.size)} · Saved ${pct}%`);
   }
 
-  $("#ic-q").oninput = process; $("#ic-fmt").onchange = process;
-  const drop = $("#ic-drop"), inp = $("#ic-inp");
-  const load = async (f) => { loaded = await loadImageFromFile(f); $("#ic-orig").textContent = formatSize(f.size); $("#ic-k1").textContent = formatSize(f.size); process(); };
-  drop.onclick = () => inp.click();
-  inp.onchange = (e) => { if (e.target.files[0]) load(e.target.files[0]); };
-  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("dragover"); };
-  drop.ondragleave = () => drop.classList.remove("dragover");
-  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("dragover"); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); };
+  const scheduleProcess = () => {
+    $("#ic-qv").textContent = `${$("#ic-q").value}%`;
+    clearTimeout(blobTimer);
+    blobTimer = setTimeout(process, 140);
+  };
+  $("#ic-q").oninput = scheduleProcess;
+  $("#ic-fmt").onchange = process;
+
+  bindImageDropZone($("#ic-drop"), $("#ic-inp"), async (f) => {
+    loaded = await loadImageFromFile(f);
+    $("#ic-orig").textContent = formatSize(f.size);
+    $("#ic-k1").textContent = formatSize(f.size);
+    await process();
+    showToast("Image compressed ✓");
+  });
 }
 
 /* =========================================================================
@@ -178,9 +244,9 @@ function renderImgUpscale(tool) {
         </div>
         <div class="panel">
           <div class="panel-head"><span>Upscaled Preview</span><span id="up-dim" class="mono-num" style="font-size:11.5px;color:var(--text-muted)">—</span></div>
-          <div class="panel-body" style="display:grid;place-items:center;min-height:360px">
-            <canvas id="up-cv" style="display:none;max-height:460px"></canvas>
-            <span id="up-ph" style="color:var(--text-muted)">Upload an image and click Upscale.</span>
+          <div class="panel-body studio-img-stage">
+            <canvas id="up-cv" style="display:none"></canvas>
+            <span id="up-ph" style="color:var(--text-muted);text-align:center">Upload an image and click Upscale.</span>
           </div>
         </div>
       </div>
@@ -188,17 +254,23 @@ function renderImgUpscale(tool) {
   `;
 
   $("#up-sharp").oninput = () => { $("#up-sv").textContent = $("#up-sharp").value + "%"; };
-  const drop = $("#up-drop"), inp = $("#up-inp");
-  const load = async (f) => { loaded = await loadImageFromFile(f); $("#up-dim").textContent = `Original: ${loaded.img.naturalWidth}×${loaded.img.naturalHeight}px`; showToast("Image loaded ✓"); };
-  drop.onclick = () => inp.click();
-  inp.onchange = (e) => { if (e.target.files[0]) load(e.target.files[0]); };
+  bindImageDropZone($("#up-drop"), $("#up-inp"), async (f) => {
+    loaded = await loadImageFromFile(f);
+    $("#up-dim").textContent = `Original: ${loaded.img.naturalWidth}×${loaded.img.naturalHeight}px`;
+    const cv = $("#up-cv");
+    cv.width = loaded.img.naturalWidth; cv.height = loaded.img.naturalHeight;
+    cv.getContext("2d").drawImage(loaded.img, 0, 0);
+    cv.style.display = "block"; $("#up-ph").style.display = "none";
+    showToast("Image loaded — click Upscale Image ✓");
+  });
 
   $("#up-run").onclick = async () => {
     if (!loaded) { showToast("Upload an image first"); return; }
     const factor = Number($("#up-scale").value) || 2;
     const maxDim = 4096;
-    const w = Math.min(maxDim, Math.round(loaded.img.naturalWidth * factor));
-    const h = Math.min(maxDim, Math.round(loaded.img.naturalHeight * factor));
+    const scale = Math.min(factor, maxDim / Math.max(loaded.img.naturalWidth, loaded.img.naturalHeight));
+    const w = Math.max(1, Math.round(loaded.img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(loaded.img.naturalHeight * scale));
     const cv = $("#up-cv");
     cv.width = w; cv.height = h;
     const ctx = cv.getContext("2d");
@@ -216,86 +288,1196 @@ function renderImgUpscale(tool) {
 }
 
 /* =========================================================================
-   3. REMOVE BACKGROUND (SMART FLOOD-FILL / COLOR-DISTANCE TRANSPARENT PNG)
+   3. AI REMOVE BACKGROUND STUDIO (MULTI-TIER NEURAL + MATTING WORKSPACE)
+      - Delegates segmentation & matte refinement to window.BgRemoverEngine:
+        Tier 1: @imgly/background-removal ISNet (Fast & Ultra-HD, proxyToWorker: false)
+        Tier 2: MediaPipe Vision Portrait AI (1.6MB lightweight neural backup)
+        Tier 3: Studio CIELAB + K-Means++ + Sobel + Guided Filter CV Matting
+      - Real-time Matte Edge & Halo Refine (Color Decontamination, Choke/Expand,
+        Edge Contrast, Edge Feather) + Preview Cutout Caching for 60fps UI
+      - Live Brush Cursor Ring, Magic Wand, 20-Step Undo/Redo, Before/After Split,
+        Hold-to-Peek, Background Studio, Batch Filmstrip & Auto-Trim Export
    ========================================================================= */
+
+/* Generate 4 zero-CORS studio sample images locally on demand (Portrait, Product, Car, Pet) */
+function createBuiltInSampleDataUrl(kind) {
+  const cv = document.createElement("canvas");
+  cv.width = 720; cv.height = 540;
+  const ctx = cv.getContext("2d");
+
+  if (kind === "portrait") {
+    const bg = ctx.createLinearGradient(0, 0, 720, 540);
+    bg.addColorStop(0, "#1e3a8a"); bg.addColorStop(1, "#0f172a");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, 720, 540);
+    ctx.fillStyle = "rgba(96,165,250,0.16)";
+    ctx.beginPath(); ctx.arc(140, 130, 90, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(600, 170, 75, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f97316";
+    ctx.beginPath(); ctx.ellipse(360, 520, 175, 165, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fde68a";
+    ctx.fillRect(326, 300, 68, 85);
+    ctx.fillStyle = "#fed7aa";
+    ctx.beginPath(); ctx.ellipse(360, 228, 86, 106, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#1c1917";
+    ctx.beginPath(); ctx.arc(360, 198, 92, Math.PI * 0.96, Math.PI * 2.04); ctx.fill();
+    ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 4;
+    ctx.strokeRect(306, 212, 44, 28); ctx.strokeRect(370, 212, 44, 28);
+    ctx.beginPath(); ctx.moveTo(350, 224); ctx.lineTo(370, 224); ctx.stroke();
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath(); ctx.arc(328, 226, 5, 0, Math.PI * 2); ctx.arc(392, 226, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#9a3412"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(360, 260, 24, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  } else if (kind === "product") {
+    const bg = ctx.createLinearGradient(0, 0, 0, 540);
+    bg.addColorStop(0, "#e2e8f0"); bg.addColorStop(1, "#cbd5e1");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, 720, 540);
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.roundRect(275, 165, 170, 290, 32); ctx.fill();
+    const sheen = ctx.createLinearGradient(275, 165, 445, 165);
+    sheen.addColorStop(0, "#1d4ed8"); sheen.addColorStop(0.4, "#3b82f6"); sheen.addColorStop(1, "#1e3a8a");
+    ctx.fillStyle = sheen;
+    ctx.beginPath(); ctx.roundRect(285, 180, 150, 260, 24); ctx.fill();
+    ctx.fillStyle = "#94a3b8";
+    ctx.beginPath(); ctx.roundRect(320, 95, 80, 78, 12); ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "800 22px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("STUDIO", 360, 295);
+    ctx.font = "600 13px sans-serif"; ctx.fillStyle = "#dbeafe";
+    ctx.fillText("EDITION 01", 360, 322);
+  } else if (kind === "car") {
+    const bg = ctx.createLinearGradient(0, 0, 0, 540);
+    bg.addColorStop(0, "#bae6fd"); bg.addColorStop(0.65, "#e0f2fe"); bg.addColorStop(0.65, "#94a3b8"); bg.addColorStop(1, "#64748b");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, 720, 540);
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath();
+    ctx.moveTo(115, 345); ctx.lineTo(145, 275); ctx.lineTo(255, 260); ctx.lineTo(355, 200);
+    ctx.lineTo(505, 200); ctx.lineTo(575, 262); ctx.lineTo(615, 285); ctx.lineTo(610, 345);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath(); ctx.moveTo(275, 258); ctx.lineTo(360, 214); ctx.lineTo(485, 214); ctx.lineTo(540, 258); ctx.closePath(); ctx.fill();
+    [225, 505].forEach((wx) => {
+      ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.arc(wx, 352, 46, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.arc(wx, 352, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#334155"; ctx.beginPath(); ctx.arc(wx, 352, 9, 0, Math.PI * 2); ctx.fill();
+    });
+  } else {
+    const bg = ctx.createLinearGradient(0, 0, 720, 540);
+    bg.addColorStop(0, "#d1fae5"); bg.addColorStop(1, "#a7f3d0");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, 720, 540);
+    ctx.fillStyle = "#d97706";
+    ctx.beginPath(); ctx.ellipse(360, 465, 130, 120, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fef3c7";
+    ctx.beginPath(); ctx.ellipse(360, 465, 76, 95, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#b45309";
+    ctx.beginPath(); ctx.moveTo(245, 225); ctx.lineTo(275, 105); ctx.lineTo(335, 178); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(475, 225); ctx.lineTo(445, 105); ctx.lineTo(385, 178); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath(); ctx.ellipse(360, 265, 122, 108, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fef3c7";
+    ctx.beginPath(); ctx.ellipse(360, 305, 88, 62, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#1c1917";
+    ctx.beginPath(); ctx.arc(312, 248, 12, 0, Math.PI * 2); ctx.arc(408, 248, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(308, 244, 4, 0, Math.PI * 2); ctx.arc(404, 244, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#1c1917";
+    ctx.beginPath(); ctx.ellipse(360, 288, 18, 12, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  return cv.toDataURL("image/png");
+}
+
 function renderImgRemoveBg(tool) {
-  let loaded = null, targetRgb = null;
+  const Engine = window.BgRemoverEngine;
+  // Batch queue of items: { id, name, origCanvas, maskCanvas, undoStack, redoStack, status, engineUsed }
+  const items = [];
+  let activeIdx = -1;
+  let runToken = 0;
+
+  // Editor state
+  let engineMode = "ai_fast"; // ai_fast | ai_hq | mp_portrait | smart_edge
+  let toolMode = "compare"; // compare | wand | erase | restore
+  let brushSize = 28;
+  let brushSoftness = 0.35;
+  let splitRatio = 0.5;
+  let isHoldingPeek = false;
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let isPanning = false;
+  let isBrushing = false;
+  let panStart = null;
+  let lastBrushPt = null;
+  let hoverPt = null;
+  let isDraggingSplit = false;
+
+  // Matte Edge & Halo Refinement state
+  let decontaminateOn = true;
+  let edgeShift = 0;       // -4..+4 px
+  let edgeContrast = 10;   // -30..+50
+  let edgeFeather = 0;     // 0..6 px
+  let autoTrimExport = false;
+
+  // Background Studio state
+  let bgType = "transparent"; // transparent | solid | gradient | blur | image
+  let checkerTheme = "dark"; // dark | light
+  let solidColor = "#ffffff";
+  let gradientStops = ["#2563eb", "#7c3aed"];
+  let bgBlurPx = 16;
+  let customBgImg = null;
+  let customBgFit = "cover"; // cover | contain
+  let shadowOn = false;
+  let shadowBlur = 24;
+  let shadowOpacity = 0.35;
+  let exportFormat = "image/png";
+  let smartTol = 28;
+  let smartFea = 10;
+
+  // Reusable offscreen work canvases + smart cutout cache (60fps slider & brush preview!)
+  const previewCutCanvas = document.createElement("canvas");
+  const compCanvas = document.createElement("canvas");
+  let previewCutItemId = null;
+  let previewCutDirty = true;
+
+  function invalidatePreviewCut() {
+    previewCutDirty = true;
+  }
+
   app.innerHTML = `
     <div class="tool-view page-enter">
       ${toolHeaderShell(tool)}
-      <div class="file-workspace">
-        <div class="panel">
-          <div class="panel-head"><span>Background Isolation</span></div>
+
+      <div class="rbg-workspace">
+        <!-- LEFT CONTROL SIDEBAR -->
+        <div class="panel rbg-sidebar">
+          <div class="panel-head">
+            <span>AI Background Studio</span>
+            <span id="rbg-engine-badge" class="mono-num" style="font-size:11px;color:var(--accent)">AI Ready</span>
+          </div>
           <div class="panel-body form-card">
-            <div class="drop-zone" id="rbg-drop"><b>Drop Photo / Logo</b><small>Automatically samples corners or click any background pixel on preview</small><input type="file" id="rbg-inp" accept="image/*" hidden></div>
-            <div class="form-field"><label>Tolerance <span id="rbg-tv" class="mono-num">42</span></label><input type="range" id="rbg-tol" min="5" max="150" value="42"></div>
-            <div class="form-field"><label>Edge Feather Softness <span id="rbg-fv" class="mono-num">14</span></label><input type="range" id="rbg-fea" min="0" max="50" value="14"></div>
-            <button type="button" class="cta-pill" id="rbg-auto" style="width:fit-content">Auto-Remove Background <span>→</span></button>
-            ${renderDownloadCardHtml("rbg", "no-background.png")}
+            <div class="drop-zone" id="rbg-drop" style="padding:18px 14px">
+              <b>Drop Photos / Paste (Ctrl+V)</b>
+              <small>PNG, JPG, WebP · Multi-image batch · Up to 4K safe</small>
+              <input type="file" id="rbg-inp" accept="image/*" multiple hidden>
+            </div>
+
+            <!-- 4 INSTANT ONE-CLICK SAMPLE CARDS -->
+            <div>
+              <div style="font-size:11.5px;font-weight:600;color:var(--text-muted);margin-bottom:6px">Instant Try-Out Samples</div>
+              <div class="rbg-samples-grid" id="rbg-samples">
+                <button type="button" class="rbg-sample-btn" data-sample="portrait">Portrait</button>
+                <button type="button" class="rbg-sample-btn" data-sample="product">Product</button>
+                <button type="button" class="rbg-sample-btn" data-sample="car">Sports Car</button>
+                <button type="button" class="rbg-sample-btn" data-sample="pet">Pet</button>
+              </div>
+            </div>
+
+            <!-- AI ENGINE SELECTOR & PROGRESS BAR -->
+            <div class="form-field">
+              <label>Segmentation Engine</label>
+              <select id="rbg-engine">
+                <option value="ai_fast" selected>AI Neural Cutout (Fast · People, Pets, Products)</option>
+                <option value="ai_hq">AI Neural Ultra-HD (Hair &amp; Fine Edges)</option>
+                <option value="mp_portrait">Portrait AI Lite (1.6MB · Fast Selfies &amp; Hair)</option>
+                <option value="smart_edge">Instant Studio CIELAB (Logos &amp; Solid BG)</option>
+              </select>
+            </div>
+
+            <div id="rbg-smart-sliders" style="display:none;flex-direction:column;gap:10px">
+              <div class="form-field"><label>Backdrop Tolerance <span id="rbg-tv" class="mono-num">28</span></label><input type="range" id="rbg-tol" min="6" max="80" value="28"></div>
+              <div class="form-field"><label>Softness <span id="rbg-fv" class="mono-num">10</span></label><input type="range" id="rbg-fea" min="0" max="35" value="10"></div>
+            </div>
+
+            <div id="rbg-progress-wrap" class="rbg-progress-wrap" style="display:none">
+              <div class="rbg-progress-top">
+                <span id="rbg-progress-lbl">Preparing AI model...</span>
+                <span id="rbg-progress-pct" class="mono-num">0%</span>
+              </div>
+              <div class="rbg-progress-track"><div id="rbg-progress-fill" class="rbg-progress-fill"></div></div>
+            </div>
+
+            <button type="button" class="cta-pill" id="rbg-rerun" style="width:100%;justify-content:center">Re-Run Background Removal <span>→</span></button>
+
+            <!-- MATTE EDGE & HALO REMOVAL -->
+            <div class="rbg-section-box">
+              <div class="rbg-section-title">Matte Edge &amp; Halo Refine</div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text);cursor:pointer;margin-bottom:8px">
+                <input type="checkbox" id="rbg-decontam" checked> Remove Color Halo (Decontaminate)
+              </label>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div class="form-field"><label>Edge Choke / Expand <span id="rbg-es-v" class="mono-num">0px</span></label><input type="range" id="rbg-es" min="-4" max="4" step="1" value="0"></div>
+                <div class="form-field"><label>Edge Tightness <span id="rbg-ec-v" class="mono-num">+10</span></label><input type="range" id="rbg-ec" min="-30" max="50" step="2" value="10"></div>
+                <div class="form-field"><label>Edge Feather <span id="rbg-ef-v" class="mono-num">0px</span></label><input type="range" id="rbg-ef" min="0" max="6" step="1" value="0"></div>
+              </div>
+            </div>
+
+            <!-- MAGIC BRUSH & REFINEMENT -->
+            <div class="rbg-section-box">
+              <div class="rbg-section-title">Precision Refine Tools</div>
+              <div class="rbg-tool-tabs" id="rbg-tool-tabs">
+                <button type="button" class="rbg-tab active" data-mode="compare">Split</button>
+                <button type="button" class="rbg-tab" data-mode="wand">Wand</button>
+                <button type="button" class="rbg-tab" data-mode="erase">Erase</button>
+                <button type="button" class="rbg-tab" data-mode="restore">Restore</button>
+              </div>
+              <div id="rbg-brush-controls" style="display:none;margin-top:10px;flex-direction:column;gap:8px">
+                <div class="form-field"><label>Brush Size <span id="rbg-bs-val" class="mono-num">28px</span></label><input type="range" id="rbg-bs" min="6" max="120" value="28"></div>
+                <div class="form-field"><label>Softness <span id="rbg-bh-val" class="mono-num">35%</span></label><input type="range" id="rbg-bh" min="0" max="90" value="35"></div>
+              </div>
+              <div id="rbg-wand-hint" style="display:none;font-size:11.5px;color:var(--text-muted);margin-top:8px">Click any leftover background pocket on the canvas to flood-erase it.</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+                <button type="button" class="panel-btn" id="rbg-undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+                <button type="button" class="panel-btn" id="rbg-redo" title="Redo (Ctrl+Y)">↷ Redo</button>
+                <button type="button" class="panel-btn" id="rbg-peek">Hold Original</button>
+              </div>
+            </div>
+
+            <!-- BACKGROUND STUDIO -->
+            <div class="rbg-section-box">
+              <div class="rbg-section-title">Background Studio</div>
+              <div class="rbg-tool-tabs" id="rbg-bg-tabs">
+                <button type="button" class="rbg-tab active" data-bg="transparent">None</button>
+                <button type="button" class="rbg-tab" data-bg="solid">Color</button>
+                <button type="button" class="rbg-tab" data-bg="gradient">Gradient</button>
+                <button type="button" class="rbg-tab" data-bg="blur">BG Blur</button>
+                <button type="button" class="rbg-tab" data-bg="image">Photo</button>
+              </div>
+
+              <div id="rbg-bg-solid-opts" style="display:none;margin-top:10px">
+                <div class="rbg-swatches">
+                  <button type="button" class="rbg-swatch active" data-col="#ffffff" style="background:#ffffff" title="Passport White"></button>
+                  <button type="button" class="rbg-swatch" data-col="#f1f5f9" style="background:#f1f5f9" title="Studio Light Gray"></button>
+                  <button type="button" class="rbg-swatch" data-col="#0f172a" style="background:#0f172a" title="Studio Dark"></button>
+                  <button type="button" class="rbg-swatch" data-col="#2563eb" style="background:#2563eb" title="Royal Blue"></button>
+                  <button type="button" class="rbg-swatch" data-col="#dc2626" style="background:#dc2626" title="Crimson"></button>
+                  <button type="button" class="rbg-swatch" data-col="#10b981" style="background:#10b981" title="Emerald"></button>
+                  <input type="color" id="rbg-custom-col" value="#ffffff" title="Custom Hex Color" style="width:28px;height:28px;border:1px solid var(--line-strong);border-radius:7px;padding:1px;cursor:pointer;background:transparent">
+                </div>
+              </div>
+
+              <div id="rbg-bg-grad-opts" style="display:none;margin-top:10px">
+                <div class="rbg-swatches">
+                  <button type="button" class="rbg-swatch active" data-g1="#2563eb" data-g2="#7c3aed" style="background:linear-gradient(135deg,#2563eb,#7c3aed)" title="Indigo Pulse"></button>
+                  <button type="button" class="rbg-swatch" data-g1="#f97316" data-g2="#ec4899" style="background:linear-gradient(135deg,#f97316,#ec4899)" title="Sunset"></button>
+                  <button type="button" class="rbg-swatch" data-g1="#06b6d4" data-g2="#3b82f6" style="background:linear-gradient(135deg,#06b6d4,#3b82f6)" title="Ocean"></button>
+                  <button type="button" class="rbg-swatch" data-g1="#10b981" data-g2="#0ea5e9" style="background:linear-gradient(135deg,#10b981,#0ea5e9)" title="Mint"></button>
+                  <button type="button" class="rbg-swatch" data-g1="#f8fafc" data-g2="#cbd5e1" style="background:linear-gradient(135deg,#f8fafc,#cbd5e1)" title="Studio Soft"></button>
+                  <button type="button" class="rbg-swatch" data-g1="#111827" data-g2="#334155" style="background:linear-gradient(135deg,#111827,#334155)" title="Obsidian"></button>
+                </div>
+              </div>
+
+              <div id="rbg-bg-blur-opts" style="display:none;margin-top:10px">
+                <div class="form-field"><label>Background Blur <span id="rbg-blur-v" class="mono-num">16px</span></label><input type="range" id="rbg-blur-rng" min="2" max="45" value="16"></div>
+              </div>
+
+              <div id="rbg-bg-img-opts" style="display:none;margin-top:10px;flex-direction:column;gap:8px">
+                <input type="file" id="rbg-bg-file" accept="image/*" style="font-size:12px">
+                <select id="rbg-bg-fit">
+                  <option value="cover">Cover (Fill Frame)</option>
+                  <option value="contain">Contain (Fit Inside)</option>
+                </select>
+              </div>
+
+              <!-- DROP SHADOW TOGGLE -->
+              <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+                <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text);cursor:pointer">
+                  <input type="checkbox" id="rbg-shadow-on"> Soft Subject Drop Shadow
+                </label>
+                <div id="rbg-shadow-opts" style="display:none;margin-top:8px;flex-direction:column;gap:6px">
+                  <div class="form-field"><label>Shadow Blur <span id="rbg-shb-v" class="mono-num">24px</span></label><input type="range" id="rbg-shb" min="4" max="64" value="24"></div>
+                  <div class="form-field"><label>Opacity <span id="rbg-sho-v" class="mono-num">35%</span></label><input type="range" id="rbg-sho" min="10" max="85" value="35"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- FULL-RESOLUTION EXPORT -->
+            <div class="rbg-section-box">
+              <div class="rbg-section-title">Full-Resolution Export</div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);cursor:pointer;margin-bottom:8px">
+                <input type="checkbox" id="rbg-autotrim"> Auto-Trim Transparent Padding (Tight Crop)
+              </label>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <select id="rbg-exp-fmt" style="flex:1;min-width:110px">
+                  <option value="image/png">PNG (Transparent)</option>
+                  <option value="image/jpeg">JPG (Solid BG)</option>
+                  <option value="image/webp">WebP (Compact)</option>
+                </select>
+                <button type="button" class="panel-btn primary" id="rbg-export-btn">Download Full Res</button>
+              </div>
+              <div id="rbg-exp-meta" class="mono-num" style="font-size:11.5px;color:var(--text-muted);margin-top:6px">Ready when image is loaded</div>
+            </div>
           </div>
         </div>
-        <div class="panel">
-          <div class="panel-head"><span>Transparent Result (Click background to refine color)</span></div>
-          <div class="panel-body" style="display:grid;place-items:center;min-height:380px;background-image:repeating-conic-gradient(#1e2433 0% 25%, #0e121b 0% 50%);background-size:20px 20px">
-            <canvas id="rbg-cv" style="display:none;cursor:crosshair;background:transparent;box-shadow:none"></canvas>
-            <span id="rbg-ph" style="color:var(--text-muted);background:var(--surface);padding:10px 16px;border-radius:8px">Upload an image to isolate subject &amp; remove background.</span>
+
+        <!-- RIGHT HIGH-DPI INTERACTIVE CANVAS WORKSPACE -->
+        <div class="panel rbg-stage-panel">
+          <div class="panel-head">
+            <span id="rbg-stage-title">Interactive Cutout Preview</span>
+            <div class="panel-actions">
+              <button type="button" class="panel-btn" id="rbg-checker-toggle" title="Toggle checkerboard theme">Grid</button>
+              <button type="button" class="panel-btn" id="rbg-zoom-out" title="Zoom out">−</button>
+              <span id="rbg-zoom-lbl" class="mono-num" style="font-size:11.5px;min-width:40px;text-align:center">100%</span>
+              <button type="button" class="panel-btn" id="rbg-zoom-in" title="Zoom in">+</button>
+              <button type="button" class="panel-btn" id="rbg-zoom-reset" title="Reset zoom & pan">Fit</button>
+            </div>
           </div>
+
+          <!-- FIXED-PROPORTION, ZERO-OVERFLOW VIEWPORT STAGE -->
+          <div class="rbg-viewport checker-dark" id="rbg-viewport">
+            <canvas id="rbg-view-cv" class="rbg-view-cv"></canvas>
+            <div id="rbg-split-handle" class="rbg-split-handle" style="display:none">
+              <div class="rbg-split-knob">⇆</div>
+            </div>
+            <div id="rbg-empty" class="rbg-empty-state">
+              <div style="font-size:28px;margin-bottom:6px">✦</div>
+              <b>Drop, paste (Ctrl+V), or choose a sample image</b>
+              <small>Multi-tier AI + color decontamination — full resolution preserved on export.</small>
+            </div>
+          </div>
+
+          <!-- BATCH QUEUE FILMSTRIP -->
+          <div class="rbg-filmstrip" id="rbg-filmstrip" style="display:none"></div>
         </div>
       </div>
     </div>
   `;
 
-  async function process() {
-    if (!loaded) return;
-    const tol = Number($("#rbg-tol").value), fea = Number($("#rbg-fea").value);
-    $("#rbg-tv").textContent = tol; $("#rbg-fv").textContent = fea;
-    const cv = $("#rbg-cv");
-    cv.width = loaded.img.naturalWidth; cv.height = loaded.img.naturalHeight;
-    const ctx = cv.getContext("2d");
-    ctx.drawImage(loaded.img, 0, 0);
-    const imgData = ctx.getImageData(0, 0, cv.width, cv.height);
-    const d = imgData.data;
+  const viewport = $("#rbg-viewport");
+  const viewCv = $("#rbg-view-cv");
+  const vctx = viewCv.getContext("2d");
+  const splitHandle = $("#rbg-split-handle");
 
-    // Auto-sample 4 corners if user hasn't picked a specific pixel
-    if (!targetRgb) {
-      const pts = [0, (cv.width - 1) * 4, (cv.height - 1) * cv.width * 4, (cv.width * cv.height - 1) * 4];
-      let r = 0, g = 0, b = 0;
-      pts.forEach((p) => { r += d[p]; g += d[p + 1]; b += d[p + 2]; });
-      targetRgb = [r / 4, g / 4, b / 4];
-    }
-
-    for (let i = 0; i < d.length; i += 4) {
-      const dist = Math.hypot(d[i] - targetRgb[0], d[i + 1] - targetRgb[1], d[i + 2] - targetRgb[2]);
-      if (dist <= tol) {
-        d[i + 3] = 0;
-      } else if (fea > 0 && dist < tol + fea) {
-        d[i + 3] = Math.round(((dist - tol) / fea) * d[i + 3]);
-      }
-    }
-    ctx.putImageData(imgData, 0, 0);
-    cv.style.display = "block"; $("#rbg-ph").style.display = "none";
-    const blob = await canvasToBlob(cv, "image/png");
-    bindDownloadCard("rbg", blob, loaded.file.name.replace(/\.[^.]+$/, "") + "-nobg.png", `Transparent PNG · ${formatSize(blob.size)}`);
+  function currentItem() {
+    return activeIdx >= 0 && activeIdx < items.length ? items[activeIdx] : null;
   }
 
-  $("#rbg-cv").onclick = (e) => {
-    if (!loaded) return;
-    const cv = $("#rbg-cv"), r = cv.getBoundingClientRect();
-    const x = Math.floor(((e.clientX - r.left) / r.width) * cv.width);
-    const y = Math.floor(((e.clientY - r.top) / r.height) * cv.height);
-    const tmp = document.createElement("canvas"); tmp.width = cv.width; tmp.height = cv.height;
-    const tctx = tmp.getContext("2d"); tctx.drawImage(loaded.img, 0, 0);
-    const px = tctx.getImageData(x, y, 1, 1).data;
-    targetRgb = [px[0], px[1], px[2]];
-    process();
-    showToast("Sampled background color ✓");
+  function setProgress(visible, label = "", pct = 0) {
+    const wrap = $("#rbg-progress-wrap");
+    if (!wrap) return;
+    wrap.style.display = visible ? "flex" : "none";
+    if (visible) {
+      $("#rbg-progress-lbl").textContent = label;
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      $("#rbg-progress-pct").textContent = `${clamped}%`;
+      $("#rbg-progress-fill").style.width = `${clamped}%`;
+    }
+  }
+
+  function pushUndo(item) {
+    if (!item || !item.maskCanvas) return;
+    const snap = document.createElement("canvas");
+    snap.width = item.maskCanvas.width;
+    snap.height = item.maskCanvas.height;
+    snap.getContext("2d").drawImage(item.maskCanvas, 0, 0);
+    item.undoStack.push(snap);
+    if (item.undoStack.length > 20) item.undoStack.shift();
+    item.redoStack.length = 0;
+  }
+
+  /* Build refined cutout (uses BgRemoverEngine decontamination + edge shift/contrast/feather) */
+  function buildCutoutLayer(item, targetCutCv, maxDim = 0) {
+    const refineOpts = {
+      maxDim,
+      edgeShift,
+      edgeContrast,
+      edgeFeather,
+      decontaminate: decontaminateOn
+    };
+    if (Engine && typeof Engine.buildRefinedCutoutCanvas === "function") {
+      return Engine.buildRefinedCutoutCanvas(item.origCanvas, item.maskCanvas, targetCutCv, refineOpts);
+    }
+    const srcW = item.origCanvas.width, srcH = item.origCanvas.height;
+    const scale = maxDim > 0 ? Math.min(1, maxDim / Math.max(srcW, srcH)) : 1;
+    const w = Math.max(1, Math.round(srcW * scale));
+    const h = Math.max(1, Math.round(srcH * scale));
+    targetCutCv.width = w; targetCutCv.height = h;
+    const cctx = targetCutCv.getContext("2d");
+    cctx.clearRect(0, 0, w, h);
+    cctx.drawImage(item.origCanvas, 0, 0, w, h);
+    cctx.globalCompositeOperation = "destination-in";
+    cctx.drawImage(item.maskCanvas, 0, 0, w, h);
+    cctx.globalCompositeOperation = "source-over";
+    return targetCutCv;
+  }
+
+  /* Composite subject cutout + background studio + shadow onto targetCv */
+  function buildCompositeCanvas(item, targetCv, maxDim = 0, usePreviewCache = false) {
+    let cutLayer;
+    if (usePreviewCache) {
+      if (previewCutDirty || previewCutItemId !== item.id) {
+        buildCutoutLayer(item, previewCutCanvas, maxDim || 1280);
+        previewCutItemId = item.id;
+        previewCutDirty = false;
+      }
+      cutLayer = previewCutCanvas;
+    } else {
+      const fullCut = document.createElement("canvas");
+      cutLayer = buildCutoutLayer(item, fullCut, maxDim);
+    }
+
+    const w = cutLayer.width;
+    const h = cutLayer.height;
+    const scale = w / Math.max(1, item.origCanvas.width);
+
+    targetCv.width = w; targetCv.height = h;
+    const ctx = targetCv.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+
+    if (bgType === "solid") {
+      ctx.fillStyle = solidColor;
+      ctx.fillRect(0, 0, w, h);
+    } else if (bgType === "gradient") {
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, gradientStops[0]);
+      g.addColorStop(1, gradientStops[1]);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    } else if (bgType === "blur") {
+      ctx.save();
+      ctx.filter = `blur(${Math.max(1, Math.round(bgBlurPx * scale))}px)`;
+      const pad = Math.ceil(bgBlurPx * scale * 1.5);
+      ctx.drawImage(item.origCanvas, -pad, -pad, w + pad * 2, h + pad * 2);
+      ctx.restore();
+    } else if (bgType === "image" && customBgImg) {
+      const iw = customBgImg.naturalWidth || 1, ih = customBgImg.naturalHeight || 1;
+      const ratio = customBgFit === "cover" ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+      const dw = iw * ratio, dh = ih * ratio;
+      ctx.fillStyle = "#0f172a";
+      if (customBgFit === "contain") ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(customBgImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    }
+
+    ctx.save();
+    if (shadowOn) {
+      ctx.shadowColor = `rgba(0, 0, 0, ${shadowOpacity})`;
+      ctx.shadowBlur = shadowBlur * scale;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = Math.round(shadowBlur * 0.25 * scale);
+    }
+    ctx.drawImage(cutLayer, 0, 0, w, h);
+    ctx.restore();
+    return { canvas: targetCv, cutLayer };
+  }
+
+  /* Compute exact fitted image draw rectangle inside the viewport canvas */
+  function getDrawRect(item, vw, vh) {
+    const pad = 20;
+    const availW = Math.max(40, vw - pad * 2);
+    const availH = Math.max(40, vh - pad * 2);
+    const iw = item.origCanvas.width;
+    const ih = item.origCanvas.height;
+    const fitScale = Math.min(availW / iw, availH / ih);
+    const drawW = iw * fitScale * zoom;
+    const drawH = ih * fitScale * zoom;
+    const drawX = (vw - drawW) / 2 + panX;
+    const drawY = (vh - drawH) / 2 + panY;
+    return { x: drawX, y: drawY, w: drawW, h: drawH, scale: fitScale * zoom };
+  }
+
+  /* Render high-DPI canvas inside the locked viewport stage (NEVER overflows!) */
+  function renderViewport() {
+    if (!viewport || !viewCv || !vctx) return;
+    const item = currentItem();
+    const rect = viewport.getBoundingClientRect();
+    const vw = Math.max(200, Math.floor(rect.width));
+    const vh = Math.max(260, Math.floor(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    if (viewCv.width !== Math.floor(vw * dpr) || viewCv.height !== Math.floor(vh * dpr)) {
+      viewCv.width = Math.floor(vw * dpr);
+      viewCv.height = Math.floor(vh * dpr);
+    }
+    vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    vctx.clearRect(0, 0, vw, vh);
+
+    if (!item) {
+      $("#rbg-empty").style.display = "flex";
+      splitHandle.style.display = "none";
+      return;
+    }
+    $("#rbg-empty").style.display = "none";
+
+    // Build fast preview composite using cached refined cutout (60fps slider & brush preview!)
+    buildCompositeCanvas(item, compCanvas, 1280, true);
+    const dr = getDrawRect(item, vw, vh);
+
+    if (isHoldingPeek) {
+      vctx.drawImage(item.origCanvas, dr.x, dr.y, dr.w, dr.h);
+      splitHandle.style.display = "none";
+    } else if (toolMode === "compare") {
+      const splitX = dr.x + dr.w * splitRatio;
+      vctx.save();
+      vctx.beginPath();
+      vctx.rect(splitX, 0, vw - splitX, vh);
+      vctx.clip();
+      vctx.drawImage(compCanvas, dr.x, dr.y, dr.w, dr.h);
+      vctx.restore();
+
+      vctx.save();
+      vctx.beginPath();
+      vctx.rect(0, 0, splitX, vh);
+      vctx.clip();
+      vctx.drawImage(item.origCanvas, dr.x, dr.y, dr.w, dr.h);
+      vctx.restore();
+
+      vctx.font = "600 11px sans-serif";
+      if (splitRatio > 0.14) {
+        vctx.fillStyle = "rgba(15,23,42,0.74)";
+        vctx.fillRect(dr.x + 10, dr.y + 10, 62, 22);
+        vctx.fillStyle = "#fff";
+        vctx.fillText("ORIGINAL", dr.x + 16, dr.y + 25);
+      }
+      if (splitRatio < 0.86) {
+        vctx.fillStyle = "rgba(37,99,235,0.88)";
+        vctx.fillRect(dr.x + dr.w - 66, dr.y + 10, 56, 22);
+        vctx.fillStyle = "#fff";
+        vctx.fillText("CUTOUT", dr.x + dr.w - 60, dr.y + 25);
+      }
+
+      splitHandle.style.display = "flex";
+      splitHandle.style.left = `${Math.max(8, Math.min(vw - 8, splitX))}px`;
+    } else {
+      vctx.drawImage(compCanvas, dr.x, dr.y, dr.w, dr.h);
+      splitHandle.style.display = "none";
+    }
+
+    // Live translucent Brush Cursor Ring when Erase/Restore is active
+    if ((toolMode === "erase" || toolMode === "restore") && hoverPt && !isHoldingPeek) {
+      const r = Math.max(3, brushSize / 2);
+      vctx.save();
+      vctx.beginPath();
+      vctx.arc(hoverPt.sx, hoverPt.sy, r, 0, Math.PI * 2);
+      vctx.fillStyle = toolMode === "erase" ? "rgba(239, 68, 68, 0.16)" : "rgba(16, 185, 129, 0.18)";
+      vctx.fill();
+      vctx.lineWidth = 1.6;
+      vctx.strokeStyle = toolMode === "erase" ? "rgba(239, 68, 68, 0.92)" : "rgba(16, 185, 129, 0.92)";
+      vctx.stroke();
+      vctx.beginPath();
+      vctx.arc(hoverPt.sx, hoverPt.sy, Math.max(1, r - 1.5), 0, Math.PI * 2);
+      vctx.lineWidth = 1;
+      vctx.strokeStyle = "rgba(255,255,255,0.75)";
+      vctx.stroke();
+      vctx.restore();
+    }
+
+    $("#rbg-zoom-lbl").textContent = `${Math.round(zoom * 100)}%`;
+    $("#rbg-stage-title").textContent = `${item.name} (${item.origCanvas.width}×${item.origCanvas.height}px)`;
+    $("#rbg-exp-meta").textContent = `Full res: ${item.origCanvas.width}×${item.origCanvas.height}px · Engine: ${item.engineUsed}`;
+  }
+
+  /* Map client pointer coordinates accurately to original image pixel space */
+  function clientToImageCoords(e) {
+    const item = currentItem();
+    if (!item) return null;
+    const rect = viewport.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const dr = getDrawRect(item, rect.width, rect.height);
+    const ix = ((sx - dr.x) / dr.w) * item.origCanvas.width;
+    const iy = ((sy - dr.y) / dr.h) * item.origCanvas.height;
+    return { sx, sy, ix, iy, dr };
+  }
+
+  /* Non-destructive Brush stroke on full-resolution maskCanvas */
+  function applyBrushStroke(item, ptA, ptB) {
+    const mctx = item.maskCanvas.getContext("2d");
+    const radius = Math.max(2, (brushSize / 2) / Math.max(0.15, getDrawRect(item, viewport.clientWidth, viewport.clientHeight).scale));
+    const steps = Math.max(1, Math.ceil(Math.hypot(ptB.ix - ptA.ix, ptB.iy - ptA.iy) / Math.max(2, radius * 0.35)));
+    mctx.save();
+    mctx.globalCompositeOperation = toolMode === "erase" ? "destination-out" : "source-over";
+
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = ptA.ix + (ptB.ix - ptA.ix) * t;
+      const y = ptA.iy + (ptB.iy - ptA.iy) * t;
+      const grad = mctx.createRadialGradient(x, y, radius * (1 - brushSoftness), x, y, radius);
+      grad.addColorStop(0, "rgba(255,255,255,1)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      mctx.fillStyle = grad;
+      mctx.beginPath();
+      mctx.arc(x, y, radius, 0, Math.PI * 2);
+      mctx.fill();
+    }
+    mctx.restore();
+    invalidatePreviewCut();
+  }
+
+  /* Interactive Magic Wand: Perceptual CIELAB flood-erase connected pocket */
+  function applyMagicWandAt(item, ix, iy) {
+    const w = item.origCanvas.width, h = item.origCanvas.height;
+    const px = Math.floor(ix), py = Math.floor(iy);
+    if (px < 0 || py < 0 || px >= w || py >= h) return;
+
+    pushUndo(item);
+    const maxW = 900;
+    const sc = Math.min(1, maxW / Math.max(w, h));
+    const ww = Math.max(1, Math.round(w * sc)), wh = Math.max(1, Math.round(h * sc));
+    const sx = Math.min(ww - 1, Math.max(0, Math.round(px * sc)));
+    const sy = Math.min(wh - 1, Math.max(0, Math.round(py * sc)));
+
+    const tmp = document.createElement("canvas");
+    tmp.width = ww; tmp.height = wh;
+    const tctx = tmp.getContext("2d", { willReadFrequently: true });
+    tctx.drawImage(item.origCanvas, 0, 0, ww, wh);
+    const d = tctx.getImageData(0, 0, ww, wh).data;
+    const toLab = (Engine && Engine.rgbToLabTriple)
+      ? Engine.rgbToLabTriple
+      : (r, g, b) => [r * 0.39, g * 0.39, b * 0.39];
+
+    const seedOff = (sy * ww + sx) * 4;
+    const seedLab = toLab(d[seedOff], d[seedOff + 1], d[seedOff + 2]);
+
+    const total = ww * wh;
+    const visited = new Uint8Array(total);
+    const eraseMask = new Uint8Array(total);
+    const q = new Int32Array(total);
+    let head = 0, tail = 0;
+    const startIdx = sy * ww + sx;
+    visited[startIdx] = 1;
+    q[tail++] = startIdx;
+    const thresh = Math.max(14, smartTol * 0.9);
+
+    while (head < tail) {
+      const idx = q[head++];
+      eraseMask[idx] = 255;
+      const x = idx % ww, y = (idx / ww) | 0;
+      if (x > 0) {
+        const n = idx - 1;
+        if (!visited[n]) {
+          visited[n] = 1;
+          const o = n * 4;
+          const lab = toLab(d[o], d[o + 1], d[o + 2]);
+          if (Math.hypot(lab[0] - seedLab[0], lab[1] - seedLab[1], lab[2] - seedLab[2]) <= thresh) q[tail++] = n;
+        }
+      }
+      if (x < ww - 1) {
+        const n = idx + 1;
+        if (!visited[n]) {
+          visited[n] = 1;
+          const o = n * 4;
+          const lab = toLab(d[o], d[o + 1], d[o + 2]);
+          if (Math.hypot(lab[0] - seedLab[0], lab[1] - seedLab[1], lab[2] - seedLab[2]) <= thresh) q[tail++] = n;
+        }
+      }
+      if (y > 0) {
+        const n = idx - ww;
+        if (!visited[n]) {
+          visited[n] = 1;
+          const o = n * 4;
+          const lab = toLab(d[o], d[o + 1], d[o + 2]);
+          if (Math.hypot(lab[0] - seedLab[0], lab[1] - seedLab[1], lab[2] - seedLab[2]) <= thresh) q[tail++] = n;
+        }
+      }
+      if (y < wh - 1) {
+        const n = idx + ww;
+        if (!visited[n]) {
+          visited[n] = 1;
+          const o = n * 4;
+          const lab = toLab(d[o], d[o + 1], d[o + 2]);
+          if (Math.hypot(lab[0] - seedLab[0], lab[1] - seedLab[1], lab[2] - seedLab[2]) <= thresh) q[tail++] = n;
+        }
+      }
+    }
+
+    const erCv = document.createElement("canvas");
+    erCv.width = ww; erCv.height = wh;
+    const ectx = erCv.getContext("2d");
+    const eImg = ectx.createImageData(ww, wh);
+    for (let i = 0; i < total; i++) eImg.data[i * 4 + 3] = eraseMask[i];
+    ectx.putImageData(eImg, 0, 0);
+
+    const mctx = item.maskCanvas.getContext("2d");
+    mctx.save();
+    mctx.globalCompositeOperation = "destination-out";
+    mctx.imageSmoothingEnabled = true;
+    mctx.drawImage(erCv, 0, 0, w, h);
+    mctx.restore();
+    invalidatePreviewCut();
+    renderViewport();
+    showToast("Erased clicked background region ✓");
+  }
+
+  /* Run Multi-Tier Background Removal via BgRemoverEngine (with Concurrency Guard!) */
+  async function runSegmentation(item) {
+    if (!item || !Engine) return;
+    const myToken = ++runToken;
+    const chosen = $("#rbg-engine") ? $("#rbg-engine").value : "ai_fast";
+    engineMode = chosen;
+
+    try {
+      $("#rbg-engine-badge").textContent = "Processing...";
+      setProgress(true, "Starting segmentation engine...", 6);
+
+      const res = await Engine.segmentSubject(item.origCanvas, {
+        mode: chosen,
+        tolerance: smartTol,
+        feather: smartFea,
+        onProgress: (label, pct) => {
+          if (myToken !== runToken) return;
+          setProgress(true, label, pct);
+        }
+      });
+
+      // Ignore stale results if user switched image or started another run
+      if (myToken !== runToken || !document.getElementById("rbg-viewport")) return;
+
+      item.maskCanvas = res.maskCanvas;
+      item.undoStack = [];
+      item.redoStack = [];
+      item.status = "done";
+      item.engineUsed = res.engineLabel || "AI Cutout";
+      $("#rbg-engine-badge").textContent = item.engineUsed;
+      setProgress(false);
+      invalidatePreviewCut();
+      renderFilmstrip();
+      renderViewport();
+      showToast(`${item.engineUsed} complete ✓`);
+    } catch (err) {
+      if (myToken !== runToken || !document.getElementById("rbg-viewport")) return;
+      // Final safety net — guaranteed non-crashing CV mask
+      try {
+        item.maskCanvas = Engine.computeStudioCvMask(item.origCanvas, { tolerance: smartTol, feather: smartFea });
+        item.engineUsed = "Studio CIELAB (Safe)";
+      } catch {
+        item.engineUsed = "Ready";
+      }
+      item.status = "done";
+      $("#rbg-engine-badge").textContent = item.engineUsed;
+      setProgress(false);
+      invalidatePreviewCut();
+      renderFilmstrip();
+      renderViewport();
+      showToast("Applied Studio CIELAB Matting ✓");
+    }
+  }
+
+  function renderFilmstrip() {
+    const strip = $("#rbg-filmstrip");
+    if (!strip) return;
+    if (items.length <= 1) {
+      strip.style.display = "none";
+      return;
+    }
+    strip.style.display = "flex";
+    strip.innerHTML = items.map((it, idx) => `
+      <button type="button" class="rbg-thumb ${idx === activeIdx ? "active" : ""}" data-idx="${idx}" title="${escapeHtml(it.name)}">
+        <img src="${it.thumbUrl}" alt="">
+        <span>${idx + 1}</span>
+      </button>
+    `).join("");
+    strip.querySelectorAll(".rbg-thumb").forEach((btn) => {
+      btn.onclick = () => {
+        activeIdx = Number(btn.dataset.idx);
+        zoom = 1; panX = 0; panY = 0;
+        invalidatePreviewCut();
+        renderFilmstrip();
+        renderViewport();
+      };
+    });
+  }
+
+  async function addImagesToStudio(files) {
+    const list = Array.isArray(files) ? files : [files];
+    for (const f of list) {
+      if (!f) continue;
+      try {
+        const loaded = await loadImageFromFile(f);
+        let origCanvas;
+        if (Engine && typeof Engine.createNormalizedSourceCanvas === "function") {
+          const norm = Engine.createNormalizedSourceCanvas(loaded.img, 4096);
+          origCanvas = norm.canvas;
+          if (norm.wasCapped) {
+            showToast(`Scaled giant photo safely to ${origCanvas.width}×${origCanvas.height}px`);
+          }
+        } else {
+          origCanvas = document.createElement("canvas");
+          origCanvas.width = loaded.img.naturalWidth;
+          origCanvas.height = loaded.img.naturalHeight;
+          origCanvas.getContext("2d").drawImage(loaded.img, 0, 0);
+        }
+
+        const initMask = document.createElement("canvas");
+        initMask.width = origCanvas.width; initMask.height = origCanvas.height;
+        const mctx = initMask.getContext("2d");
+        mctx.fillStyle = "#ffffff";
+        mctx.fillRect(0, 0, initMask.width, initMask.height);
+
+        const tCv = document.createElement("canvas");
+        tCv.width = 72; tCv.height = 54;
+        tCv.getContext("2d").drawImage(origCanvas, 0, 0, 72, 54);
+
+        const item = {
+          id: Date.now() + Math.random(),
+          name: f.name || "pasted-image.png",
+          origCanvas,
+          maskCanvas: initMask,
+          undoStack: [],
+          redoStack: [],
+          thumbUrl: tCv.toDataURL("image/jpeg", 0.72),
+          status: "pending",
+          engineUsed: "Pending"
+        };
+        items.push(item);
+        activeIdx = items.length - 1;
+        zoom = 1; panX = 0; panY = 0;
+        invalidatePreviewCut();
+        renderFilmstrip();
+        renderViewport();
+        await runSegmentation(item);
+      } catch (err) {
+        showToast("Could not decode image — try PNG, JPG, or WebP");
+      }
+    }
+  }
+
+  // Wire Drop Zone + Multi-File Upload
+  bindImageDropZone($("#rbg-drop"), $("#rbg-inp"), addImagesToStudio, true);
+
+  // Wire 4 Instant Sample Cards
+  $("#rbg-samples").querySelectorAll(".rbg-sample-btn").forEach((btn) => {
+    btn.onclick = async () => {
+      try {
+        const kind = btn.dataset.sample;
+        const dataUrl = createBuiltInSampleDataUrl(kind);
+        const blob = await fetch(dataUrl).then((r) => r.blob());
+        const sampleFile = new File([blob], `sample-${kind}.png`, { type: "image/png" });
+        await addImagesToStudio([sampleFile]);
+      } catch {
+        showToast("Could not load sample image");
+      }
+    };
+  });
+
+  // Global Clipboard Paste (Ctrl+V / Cmd+V) scoped cleanly to this tool view
+  const onPaste = async (e) => {
+    if (!document.getElementById("rbg-viewport")) {
+      window.removeEventListener("paste", onPaste);
+      return;
+    }
+    const itemsList = e.clipboardData?.items || [];
+    const pastedFiles = [];
+    for (const ci of itemsList) {
+      if (ci.type && ci.type.startsWith("image/")) {
+        const f = ci.getAsFile();
+        if (f) pastedFiles.push(f);
+      }
+    }
+    if (pastedFiles.length) {
+      e.preventDefault();
+      await addImagesToStudio(pastedFiles);
+    }
   };
-  $("#rbg-tol").oninput = process; $("#rbg-fea").oninput = process;
-  $("#rbg-auto").onclick = () => { targetRgb = null; process(); showToast("Background removed ✓"); };
-  const drop = $("#rbg-drop"), inp = $("#rbg-inp");
-  const load = async (f) => { loaded = await loadImageFromFile(f); targetRgb = null; process(); };
-  drop.onclick = () => inp.click();
-  inp.onchange = (e) => { if (e.target.files[0]) load(e.target.files[0]); };
+  window.addEventListener("paste", onPaste);
+
+  // Keyboard shortcuts Undo/Redo (Ctrl+Z / Ctrl+Y)
+  const onKeyDown = (e) => {
+    if (!document.getElementById("rbg-viewport")) {
+      window.removeEventListener("keydown", onKeyDown);
+      return;
+    }
+    const mod = e.ctrlKey || e.metaKey;
+    if (!mod) return;
+    if (e.key.toLowerCase() === "z" && !e.shiftKey) {
+      e.preventDefault(); $("#rbg-undo")?.click();
+    } else if (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey)) {
+      e.preventDefault(); $("#rbg-redo")?.click();
+    }
+  };
+  window.addEventListener("keydown", onKeyDown);
+
+  // Engine selector & Smart sliders
+  $("#rbg-engine").onchange = () => {
+    const isSmart = $("#rbg-engine").value === "smart_edge";
+    $("#rbg-smart-sliders").style.display = isSmart ? "flex" : "none";
+    if (currentItem()) runSegmentation(currentItem());
+  };
+
+  let smartDebounce = null;
+  function scheduleSmartRecompute() {
+    clearTimeout(smartDebounce);
+    smartDebounce = setTimeout(() => {
+      const it = currentItem();
+      if (it && $("#rbg-engine").value === "smart_edge" && Engine) {
+        it.maskCanvas = Engine.computeStudioCvMask(it.origCanvas, { tolerance: smartTol, feather: smartFea });
+        invalidatePreviewCut();
+        renderViewport();
+      }
+    }, 35);
+  }
+  $("#rbg-tol").oninput = () => {
+    smartTol = Number($("#rbg-tol").value);
+    $("#rbg-tv").textContent = smartTol;
+    scheduleSmartRecompute();
+  };
+  $("#rbg-fea").oninput = () => {
+    smartFea = Number($("#rbg-fea").value);
+    $("#rbg-fv").textContent = smartFea;
+    scheduleSmartRecompute();
+  };
+  $("#rbg-rerun").onclick = () => {
+    const it = currentItem();
+    if (!it) { showToast("Upload or select a sample image first"); return; }
+    runSegmentation(it);
+  };
+
+  // Matte Edge & Halo Refine listeners (debounced smoothly for 60fps interaction)
+  let refineTimer = null;
+  function onRefineChanged() {
+    invalidatePreviewCut();
+    clearTimeout(refineTimer);
+    refineTimer = setTimeout(() => renderViewport(), 25);
+  }
+  $("#rbg-decontam").onchange = (e) => {
+    decontaminateOn = e.target.checked;
+    onRefineChanged();
+  };
+  $("#rbg-es").oninput = (e) => {
+    edgeShift = Number(e.target.value);
+    $("#rbg-es-v").textContent = `${edgeShift > 0 ? "+" : ""}${edgeShift}px`;
+    onRefineChanged();
+  };
+  $("#rbg-ec").oninput = (e) => {
+    edgeContrast = Number(e.target.value);
+    $("#rbg-ec-v").textContent = `${edgeContrast > 0 ? "+" : ""}${edgeContrast}`;
+    onRefineChanged();
+  };
+  $("#rbg-ef").oninput = (e) => {
+    edgeFeather = Number(e.target.value);
+    $("#rbg-ef-v").textContent = `${edgeFeather}px`;
+    onRefineChanged();
+  };
+  $("#rbg-autotrim").onchange = (e) => { autoTrimExport = e.target.checked; };
+
+  // Refine Tool Mode Tabs
+  $("#rbg-tool-tabs").querySelectorAll(".rbg-tab").forEach((btn) => {
+    btn.onclick = () => {
+      toolMode = btn.dataset.mode;
+      $("#rbg-tool-tabs").querySelectorAll(".rbg-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      $("#rbg-brush-controls").style.display = (toolMode === "erase" || toolMode === "restore") ? "flex" : "none";
+      $("#rbg-wand-hint").style.display = toolMode === "wand" ? "block" : "none";
+      viewCv.style.cursor = toolMode === "compare" ? "ew-resize"
+        : (toolMode === "erase" || toolMode === "restore") ? "none"
+        : toolMode === "wand" ? "crosshair" : "grab";
+      renderViewport();
+    };
+  });
+  $("#rbg-bs").oninput = () => { brushSize = Number($("#rbg-bs").value); $("#rbg-bs-val").textContent = `${brushSize}px`; renderViewport(); };
+  $("#rbg-bh").oninput = () => { brushSoftness = Number($("#rbg-bh").value) / 100; $("#rbg-bh-val").textContent = `${$("#rbg-bh").value}%`; };
+
+  // Undo / Redo / Hold-to-Peek
+  $("#rbg-undo").onclick = () => {
+    const it = currentItem();
+    if (!it || !it.undoStack.length) { showToast("Nothing to undo"); return; }
+    const curSnap = document.createElement("canvas");
+    curSnap.width = it.maskCanvas.width; curSnap.height = it.maskCanvas.height;
+    curSnap.getContext("2d").drawImage(it.maskCanvas, 0, 0);
+    it.redoStack.push(curSnap);
+    it.maskCanvas = it.undoStack.pop();
+    invalidatePreviewCut();
+    renderViewport();
+  };
+  $("#rbg-redo").onclick = () => {
+    const it = currentItem();
+    if (!it || !it.redoStack.length) { showToast("Nothing to redo"); return; }
+    const curSnap = document.createElement("canvas");
+    curSnap.width = it.maskCanvas.width; curSnap.height = it.maskCanvas.height;
+    curSnap.getContext("2d").drawImage(it.maskCanvas, 0, 0);
+    it.undoStack.push(curSnap);
+    it.maskCanvas = it.redoStack.pop();
+    invalidatePreviewCut();
+    renderViewport();
+  };
+  const peekBtn = $("#rbg-peek");
+  peekBtn.onpointerdown = () => { isHoldingPeek = true; renderViewport(); };
+  const releasePeek = () => { if (isHoldingPeek) { isHoldingPeek = false; renderViewport(); } };
+  peekBtn.onpointerup = releasePeek;
+  peekBtn.onpointerleave = releasePeek;
+  peekBtn.onpointercancel = releasePeek;
+
+  // Background Studio Tabs & Options
+  $("#rbg-bg-tabs").querySelectorAll(".rbg-tab").forEach((btn) => {
+    btn.onclick = () => {
+      bgType = btn.dataset.bg;
+      $("#rbg-bg-tabs").querySelectorAll(".rbg-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      $("#rbg-bg-solid-opts").style.display = bgType === "solid" ? "block" : "none";
+      $("#rbg-bg-grad-opts").style.display = bgType === "gradient" ? "block" : "none";
+      $("#rbg-bg-blur-opts").style.display = bgType === "blur" ? "block" : "none";
+      $("#rbg-bg-img-opts").style.display = bgType === "image" ? "flex" : "none";
+      renderViewport();
+    };
+  });
+  $("#rbg-bg-solid-opts").querySelectorAll(".rbg-swatch").forEach((sw) => {
+    sw.onclick = () => {
+      solidColor = sw.dataset.col;
+      $("#rbg-custom-col").value = solidColor;
+      $("#rbg-bg-solid-opts").querySelectorAll(".rbg-swatch").forEach((s) => s.classList.toggle("active", s === sw));
+      renderViewport();
+    };
+  });
+  $("#rbg-custom-col").oninput = (e) => { solidColor = e.target.value; renderViewport(); };
+  $("#rbg-bg-grad-opts").querySelectorAll(".rbg-swatch").forEach((sw) => {
+    sw.onclick = () => {
+      gradientStops = [sw.dataset.g1, sw.dataset.g2];
+      $("#rbg-bg-grad-opts").querySelectorAll(".rbg-swatch").forEach((s) => s.classList.toggle("active", s === sw));
+      renderViewport();
+    };
+  });
+  $("#rbg-blur-rng").oninput = (e) => { bgBlurPx = Number(e.target.value); $("#rbg-blur-v").textContent = `${bgBlurPx}px`; renderViewport(); };
+  $("#rbg-bg-file").onchange = async (e) => {
+    if (!e.target.files[0]) return;
+    try {
+      const ld = await loadImageFromFile(e.target.files[0]);
+      customBgImg = ld.img;
+      renderViewport();
+      showToast("Custom background applied ✓");
+    } catch { showToast("Could not load background photo"); }
+  };
+  $("#rbg-bg-fit").onchange = (e) => { customBgFit = e.target.value; renderViewport(); };
+
+  // Drop shadow controls
+  $("#rbg-shadow-on").onchange = (e) => {
+    shadowOn = e.target.checked;
+    $("#rbg-shadow-opts").style.display = shadowOn ? "flex" : "none";
+    renderViewport();
+  };
+  $("#rbg-shb").oninput = (e) => { shadowBlur = Number(e.target.value); $("#rbg-shb-v").textContent = `${shadowBlur}px`; renderViewport(); };
+  $("#rbg-sho").oninput = (e) => { shadowOpacity = Number(e.target.value) / 100; $("#rbg-sho-v").textContent = `${e.target.value}%`; renderViewport(); };
+
+  // Viewport Zoom / Pan / Checkerboard Toggle
+  $("#rbg-checker-toggle").onclick = () => {
+    checkerTheme = checkerTheme === "dark" ? "light" : "dark";
+    viewport.classList.toggle("checker-dark", checkerTheme === "dark");
+    viewport.classList.toggle("checker-light", checkerTheme === "light");
+  };
+  $("#rbg-zoom-in").onclick = () => { zoom = Math.min(5, +(zoom * 1.25).toFixed(2)); renderViewport(); };
+  $("#rbg-zoom-out").onclick = () => { zoom = Math.max(0.5, +(zoom / 1.25).toFixed(2)); renderViewport(); };
+  $("#rbg-zoom-reset").onclick = () => { zoom = 1; panX = 0; panY = 0; renderViewport(); };
+
+  // Interactive Pointer Handling on Viewport
+  viewCv.onpointerdown = (e) => {
+    const it = currentItem();
+    if (!it) return;
+    try { viewCv.setPointerCapture(e.pointerId); } catch {}
+    const pt = clientToImageCoords(e);
+    if (!pt) return;
+    hoverPt = pt;
+
+    if (e.button === 1 || e.shiftKey) {
+      isPanning = true;
+      panStart = { x: e.clientX - panX, y: e.clientY - panY };
+      return;
+    }
+    if (toolMode === "compare") {
+      isDraggingSplit = true;
+      splitRatio = Math.max(0, Math.min(1, (pt.sx - pt.dr.x) / pt.dr.w));
+      renderViewport();
+    } else if (toolMode === "wand") {
+      applyMagicWandAt(it, pt.ix, pt.iy);
+    } else if (toolMode === "erase" || toolMode === "restore") {
+      pushUndo(it);
+      isBrushing = true;
+      lastBrushPt = pt;
+      applyBrushStroke(it, pt, pt);
+      renderViewport();
+    }
+  };
+
+  viewCv.onpointermove = (e) => {
+    const it = currentItem();
+    if (!it) return;
+    if (isPanning && panStart) {
+      panX = e.clientX - panStart.x;
+      panY = e.clientY - panStart.y;
+      renderViewport();
+      return;
+    }
+    const pt = clientToImageCoords(e);
+    if (!pt) return;
+    hoverPt = pt;
+    if (isDraggingSplit) {
+      splitRatio = Math.max(0, Math.min(1, (pt.sx - pt.dr.x) / pt.dr.w));
+      renderViewport();
+    } else if (isBrushing && lastBrushPt) {
+      applyBrushStroke(it, lastBrushPt, pt);
+      lastBrushPt = pt;
+      renderViewport();
+    } else if (toolMode === "erase" || toolMode === "restore") {
+      renderViewport();
+    }
+  };
+
+  const endPointer = () => { isPanning = false; isDraggingSplit = false; isBrushing = false; lastBrushPt = null; };
+  viewCv.onpointerup = endPointer;
+  viewCv.onpointercancel = endPointer;
+  viewCv.onpointerleave = () => {
+    hoverPt = null;
+    endPointer();
+    if (toolMode === "erase" || toolMode === "restore") renderViewport();
+  };
+
+  // Mouse wheel zoom inside viewport
+  viewport.addEventListener("wheel", (e) => {
+    if (!currentItem()) return;
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    zoom = Math.max(0.5, Math.min(5, +(zoom * factor).toFixed(3)));
+    renderViewport();
+  }, { passive: false });
+
+  // ResizeObserver keeps viewport crisp when window or panel resizes
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(() => renderViewport());
+    ro.observe(viewport);
+  }
+
+  // Smart Full-Resolution Export (PNG / JPG / WebP + optional Auto-Trim tight crop)
+  $("#rbg-export-btn").onclick = async () => {
+    const it = currentItem();
+    if (!it) { showToast("Upload or select a sample image first"); return; }
+    try {
+      exportFormat = $("#rbg-exp-fmt").value;
+      const outCv = document.createElement("canvas");
+      const { cutLayer } = buildCompositeCanvas(it, outCv, 0, false); // 0 = FULL ORIGINAL RESOLUTION
+
+      let finalCv = outCv;
+      if (autoTrimExport && Engine && typeof Engine.computeSmartCropBounds === "function") {
+        const bounds = Engine.computeSmartCropBounds(cutLayer, 14);
+        const trimCv = document.createElement("canvas");
+        trimCv.width = bounds.w; trimCv.height = bounds.h;
+        trimCv.getContext("2d").drawImage(outCv, bounds.x, bounds.y, bounds.w, bounds.h, 0, 0, bounds.w, bounds.h);
+        finalCv = trimCv;
+      }
+
+      if (exportFormat === "image/jpeg" && bgType === "transparent") {
+        const jpgCv = document.createElement("canvas");
+        jpgCv.width = finalCv.width; jpgCv.height = finalCv.height;
+        const jctx = jpgCv.getContext("2d");
+        jctx.fillStyle = "#ffffff";
+        jctx.fillRect(0, 0, jpgCv.width, jpgCv.height);
+        jctx.drawImage(finalCv, 0, 0);
+        const blob = await canvasToBlob(jpgCv, "image/jpeg", 0.95);
+        triggerBlobDownload(blob, it.name.replace(/\.[^.]+$/, "") + "-nobg.jpg");
+        showToast(`Exported full-res JPG (${jpgCv.width}×${jpgCv.height}) ✓`);
+        return;
+      }
+      const ext = exportFormat === "image/webp" ? "webp" : exportFormat === "image/jpeg" ? "jpg" : "png";
+      const blob = await canvasToBlob(finalCv, exportFormat, 0.95);
+      triggerBlobDownload(blob, it.name.replace(/\.[^.]+$/, "") + `-nobg.${ext}`);
+      showToast(`Exported full-res ${ext.toUpperCase()} (${finalCv.width}×${finalCv.height}) ✓`);
+    } catch {
+      showToast("Export failed — try PNG format or smaller image");
+    }
+  };
+
+  function triggerBlobDownload(blob, filename) {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 150);
+  }
+
+  renderViewport();
 }
 
 /* =========================================================================
@@ -303,6 +1485,8 @@ function renderImgRemoveBg(tool) {
    ========================================================================= */
 function renderImgPhotoEditor(tool) {
   let loaded = null;
+  let blobTimer = null;
+
   app.innerHTML = `
     <div class="tool-view page-enter">
       ${toolHeaderShell(tool)}
@@ -310,7 +1494,7 @@ function renderImgPhotoEditor(tool) {
         <div class="panel">
           <div class="panel-head"><span>Enhancements &amp; Effects</span></div>
           <div class="panel-body form-card">
-            <div class="drop-zone" id="pe-drop" style="padding:18px"><b>Drop Photo to Edit</b><input type="file" id="pe-inp" accept="image/*" hidden></div>
+            <div class="drop-zone" id="pe-drop" style="padding:18px"><b>Drop Photo to Edit</b><small>Filters, frames, caption overlays &amp; badges</small><input type="file" id="pe-inp" accept="image/*" hidden></div>
             <div class="form-field"><label>Brightness <span id="pe-bv" class="mono-num">100%</span></label><input type="range" id="pe-b" min="40" max="180" value="100"></div>
             <div class="form-field"><label>Contrast <span id="pe-cv-l" class="mono-num">100%</span></label><input type="range" id="pe-c" min="40" max="200" value="100"></div>
             <div class="form-field"><label>Saturation <span id="pe-sv" class="mono-num">100%</span></label><input type="range" id="pe-s" min="0" max="220" value="100"></div>
@@ -340,16 +1524,16 @@ function renderImgPhotoEditor(tool) {
         </div>
         <div class="panel">
           <div class="panel-head"><span>Live Photo Canvas</span></div>
-          <div class="panel-body" style="display:grid;place-items:center;min-height:420px">
-            <canvas id="pe-canvas" style="display:none;max-height:480px"></canvas>
-            <span id="pe-ph" style="color:var(--text-muted)">Upload a photo to apply filters, frames, text, and stickers.</span>
+          <div class="panel-body studio-img-stage">
+            <canvas id="pe-canvas" style="display:none"></canvas>
+            <span id="pe-ph" style="color:var(--text-muted);text-align:center">Upload a photo to apply filters, frames, text, and stickers.</span>
           </div>
         </div>
       </div>
     </div>
   `;
 
-  async function render() {
+  function render() {
     if (!loaded) return;
     const b = $("#pe-b").value, c = $("#pe-c").value, s = $("#pe-s").value, preset = $("#pe-preset").value;
     $("#pe-bv").textContent = b + "%"; $("#pe-cv-l").textContent = c + "%"; $("#pe-sv").textContent = s + "%";
@@ -383,15 +1567,15 @@ function renderImgPhotoEditor(tool) {
       ctx.fillText(stk, cv.width - pad - 24, pad + sz + 18);
     }
     cv.style.display = "block"; $("#pe-ph").style.display = "none";
-    const blob = await canvasToBlob(cv, "image/png");
-    bindDownloadCard("pe", blob, loaded.file.name.replace(/\.[^.]+$/, "") + "-edited.png", `${cv.width}×${cv.height}px · ${formatSize(blob.size)}`);
+    clearTimeout(blobTimer);
+    blobTimer = setTimeout(async () => {
+      const blob = await canvasToBlob(cv, "image/png");
+      if (blob) bindDownloadCard("pe", blob, loaded.file.name.replace(/\.[^.]+$/, "") + "-edited.png", `${cv.width}×${cv.height}px · ${formatSize(blob.size)}`);
+    }, 180);
   }
 
   ["#pe-b", "#pe-c", "#pe-s", "#pe-preset", "#pe-txt", "#pe-frame", "#pe-sticker"].forEach((id) => { $(id).oninput = render; });
-  const drop = $("#pe-drop"), inp = $("#pe-inp");
-  const load = async (f) => { loaded = await loadImageFromFile(f); render(); };
-  drop.onclick = () => inp.click();
-  inp.onchange = (e) => { if (e.target.files[0]) load(e.target.files[0]); };
+  bindImageDropZone($("#pe-drop"), $("#pe-inp"), async (f) => { loaded = await loadImageFromFile(f); render(); });
 }
 
 /* =========================================================================
@@ -399,6 +1583,8 @@ function renderImgPhotoEditor(tool) {
    ========================================================================= */
 function renderImgMemeGenerator(tool) {
   let loaded = null;
+  let blobTimer = null;
+
   app.innerHTML = `
     <div class="tool-view page-enter">
       ${toolHeaderShell(tool)}
@@ -406,7 +1592,7 @@ function renderImgMemeGenerator(tool) {
         <div class="panel">
           <div class="panel-head"><span>Meme Captions &amp; Template</span></div>
           <div class="panel-body form-card">
-            <div class="drop-zone" id="mm-drop" style="padding:18px"><b>Upload Custom Image (Optional)</b><small>Or use built-in minimalist canvas templates below</small><input type="file" id="mm-inp" accept="image/*" hidden></div>
+            <div class="drop-zone" id="mm-drop" style="padding:18px"><b>Upload Custom Image (Optional)</b><small>Or use built-in minimalist canvas template</small><input type="file" id="mm-inp" accept="image/*" hidden></div>
             <div class="form-field"><label>Top Caption</label><input type="text" id="mm-top" value="WHEN THE BUILD PASSES"></div>
             <div class="form-field"><label>Bottom Caption</label><input type="text" id="mm-bot" value="ON THE VERY FIRST TRY"></div>
             <div class="form-field"><label>Font Size</label><input type="range" id="mm-sz" min="24" max="84" value="48"></div>
@@ -415,7 +1601,7 @@ function renderImgMemeGenerator(tool) {
         </div>
         <div class="panel">
           <div class="panel-head"><span>Meme Preview</span></div>
-          <div class="panel-body" style="display:grid;place-items:center">
+          <div class="panel-body studio-img-stage">
             <canvas id="mm-cv" width="640" height="480"></canvas>
           </div>
         </div>
@@ -423,7 +1609,7 @@ function renderImgMemeGenerator(tool) {
     </div>
   `;
 
-  async function draw() {
+  function draw() {
     const cv = $("#mm-cv"), ctx = cv.getContext("2d");
     if (loaded) {
       cv.width = Math.min(1200, loaded.img.naturalWidth);
@@ -444,14 +1630,15 @@ function renderImgMemeGenerator(tool) {
     const top = $("#mm-top").value.toUpperCase(), bot = $("#mm-bot").value.toUpperCase();
     if (top) { ctx.strokeText(top, cv.width / 2, sz + 18, cv.width - 32); ctx.fillText(top, cv.width / 2, sz + 18, cv.width - 32); }
     if (bot) { ctx.strokeText(bot, cv.width / 2, cv.height - 24, cv.width - 32); ctx.fillText(bot, cv.width / 2, cv.height - 24, cv.width - 32); }
-    const blob = await canvasToBlob(cv, "image/png");
-    bindDownloadCard("mm", blob, "custom-meme.png", `${cv.width}×${cv.height}px · PNG`);
+    clearTimeout(blobTimer);
+    blobTimer = setTimeout(async () => {
+      const blob = await canvasToBlob(cv, "image/png");
+      if (blob) bindDownloadCard("mm", blob, "custom-meme.png", `${cv.width}×${cv.height}px · PNG`);
+    }, 150);
   }
 
   ["#mm-top", "#mm-bot", "#mm-sz"].forEach((s) => { $(s).oninput = draw; });
-  const drop = $("#mm-drop"), inp = $("#mm-inp");
-  drop.onclick = () => inp.click();
-  inp.onchange = async (e) => { if (e.target.files[0]) { loaded = await loadImageFromFile(e.target.files[0]); draw(); } };
+  bindImageDropZone($("#mm-drop"), $("#mm-inp"), async (f) => { loaded = await loadImageFromFile(f); draw(); });
   draw();
 }
 
@@ -467,7 +1654,7 @@ function renderImgResize(tool) {
         <div class="panel">
           <div class="panel-head"><span>Resize Controls</span></div>
           <div class="panel-body form-card">
-            <div class="drop-zone" id="ir-drop"><b>Drop Image to Resize</b><input type="file" id="ir-inp" accept="image/*" hidden></div>
+            <div class="drop-zone" id="ir-drop"><b>Drop Image to Resize</b><small>Exact pixel width/height or quick percentage presets</small><input type="file" id="ir-inp" accept="image/*" hidden></div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
               <div class="form-field"><label>Width (px)</label><input type="number" id="ir-w" value="1080" min="1"></div>
               <div class="form-field"><label>Height (px)</label><input type="number" id="ir-h" value="1080" min="1"></div>
@@ -485,24 +1672,25 @@ function renderImgResize(tool) {
         </div>
         <div class="panel">
           <div class="panel-head"><span>Preview</span><span id="ir-meta" class="mono-num" style="font-size:11.5px;color:var(--text-muted)">—</span></div>
-          <div class="panel-body" style="display:grid;place-items:center">
-            <canvas id="ir-cv" style="display:none;max-height:450px"></canvas>
-            <span id="ir-ph" style="color:var(--text-muted)">Upload an image to resize by pixels or percentage.</span>
+          <div class="panel-body studio-img-stage">
+            <canvas id="ir-cv" style="display:none"></canvas>
+            <span id="ir-ph" style="color:var(--text-muted);text-align:center">Upload an image to resize by pixels or percentage.</span>
           </div>
         </div>
       </div>
     </div>
   `;
 
-  const drop = $("#ir-drop"), inp = $("#ir-inp");
-  const load = async (f) => {
+  bindImageDropZone($("#ir-drop"), $("#ir-inp"), async (f) => {
     loaded = await loadImageFromFile(f);
     $("#ir-w").value = loaded.img.naturalWidth;
     $("#ir-h").value = loaded.img.naturalHeight;
     $("#ir-meta").textContent = `${loaded.img.naturalWidth}×${loaded.img.naturalHeight}px`;
-  };
-  drop.onclick = () => inp.click();
-  inp.onchange = (e) => { if (e.target.files[0]) load(e.target.files[0]); };
+    const cv = $("#ir-cv");
+    cv.width = loaded.img.naturalWidth; cv.height = loaded.img.naturalHeight;
+    cv.getContext("2d").drawImage(loaded.img, 0, 0);
+    cv.style.display = "block"; $("#ir-ph").style.display = "none";
+  });
 
   $("#ir-w").oninput = () => {
     if (loaded && $("#ir-lock").checked) $("#ir-h").value = Math.max(1, Math.round((Number($("#ir-w").value) / loaded.img.naturalWidth) * loaded.img.naturalHeight));
@@ -514,17 +1702,21 @@ function renderImgResize(tool) {
     b.onclick = () => {
       if (!loaded) return;
       const s = Number(b.dataset.pct) / 100;
-      $("#ir-w").value = Math.round(loaded.img.naturalWidth * s);
-      $("#ir-h").value = Math.round(loaded.img.naturalHeight * s);
+      $("#ir-w").value = Math.max(1, Math.round(loaded.img.naturalWidth * s));
+      $("#ir-h").value = Math.max(1, Math.round(loaded.img.naturalHeight * s));
     };
   });
 
   $("#ir-run").onclick = async () => {
     if (!loaded) { showToast("Upload an image first"); return; }
-    const w = Math.max(1, Number($("#ir-w").value)), h = Math.max(1, Number($("#ir-h").value));
+    const w = Math.max(1, Math.min(8192, Number($("#ir-w").value) || 1));
+    const h = Math.max(1, Math.min(8192, Number($("#ir-h").value) || 1));
     const cv = $("#ir-cv"); cv.width = w; cv.height = h;
-    cv.getContext("2d").drawImage(loaded.img, 0, 0, w, h);
+    const ctx = cv.getContext("2d");
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(loaded.img, 0, 0, w, h);
     cv.style.display = "block"; $("#ir-ph").style.display = "none";
+    $("#ir-meta").textContent = `${w}×${h}px`;
     const blob = await canvasToBlob(cv, "image/png");
     bindDownloadCard("ir", blob, loaded.file.name.replace(/\.[^.]+$/, "") + `-${w}x${h}.png`, `${w}×${h}px · ${formatSize(blob.size)}`);
     showToast(`Resized to ${w}×${h}px ✓`);
@@ -541,9 +1733,9 @@ function renderImgCrop(tool) {
       ${toolHeaderShell(tool)}
       <div class="file-workspace">
         <div class="panel">
-          <div class="panel-head"><span>Crop Presets</span></div>
+          <div class="panel-head"><span>Crop Presets</span><span id="icrp-dim" class="mono-num" style="font-size:11.5px;color:var(--text-muted)">—</span></div>
           <div class="panel-body form-card">
-            <div class="drop-zone" id="icrp-drop"><b>Drop Image to Crop</b><input type="file" id="icrp-inp" accept="image/*" hidden></div>
+            <div class="drop-zone" id="icrp-drop"><b>Drop Image to Crop</b><small>Click ratio presets or dial exact crop percentages</small><input type="file" id="icrp-inp" accept="image/*" hidden></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <button type="button" class="panel-btn" data-ar="1:1">1:1 Square</button>
               <button type="button" class="panel-btn" data-ar="16:9">16:9 Wide</button>
@@ -552,8 +1744,8 @@ function renderImgCrop(tool) {
               <button type="button" class="panel-btn" data-ar="full">Reset</button>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-              <div class="form-field"><label>Left (%)</label><input type="number" id="icrp-x" value="10" min="0" max="90"></div>
-              <div class="form-field"><label>Top (%)</label><input type="number" id="icrp-y" value="10" min="0" max="90"></div>
+              <div class="form-field"><label>Left (%)</label><input type="number" id="icrp-x" value="10" min="0" max="95"></div>
+              <div class="form-field"><label>Top (%)</label><input type="number" id="icrp-y" value="10" min="0" max="95"></div>
               <div class="form-field"><label>Width (%)</label><input type="number" id="icrp-w" value="80" min="5" max="100"></div>
               <div class="form-field"><label>Height (%)</label><input type="number" id="icrp-h" value="80" min="5" max="100"></div>
             </div>
@@ -563,9 +1755,9 @@ function renderImgCrop(tool) {
         </div>
         <div class="panel">
           <div class="panel-head"><span>Crop Preview</span></div>
-          <div class="panel-body" style="display:grid;place-items:center">
-            <canvas id="icrp-cv" style="display:none;max-height:460px"></canvas>
-            <span id="icrp-ph" style="color:var(--text-muted)">Upload an image to preview crop bounds.</span>
+          <div class="panel-body studio-img-stage">
+            <canvas id="icrp-cv" style="display:none"></canvas>
+            <span id="icrp-ph" style="color:var(--text-muted);text-align:center">Upload an image to preview crop bounds.</span>
           </div>
         </div>
       </div>
@@ -574,17 +1766,23 @@ function renderImgCrop(tool) {
 
   function drawOverlay() {
     if (!loaded) return;
-    rect = { x: Number($("#icrp-x").value) / 100, y: Number($("#icrp-y").value) / 100, w: Number($("#icrp-w").value) / 100, h: Number($("#icrp-h").value) / 100 };
+    const xPct = Math.max(0, Math.min(95, Number($("#icrp-x").value) || 0));
+    const yPct = Math.max(0, Math.min(95, Number($("#icrp-y").value) || 0));
+    const wPct = Math.max(5, Math.min(100 - xPct, Number($("#icrp-w").value) || 5));
+    const hPct = Math.max(5, Math.min(100 - yPct, Number($("#icrp-h").value) || 5));
+    rect = { x: xPct / 100, y: yPct / 100, w: wPct / 100, h: hPct / 100 };
+
     const cv = $("#icrp-cv"); cv.width = loaded.img.naturalWidth; cv.height = loaded.img.naturalHeight;
     const ctx = cv.getContext("2d");
     ctx.drawImage(loaded.img, 0, 0);
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.fillStyle = "rgba(0,0,0,0.48)";
     ctx.fillRect(0, 0, cv.width, cv.height);
     const rx = rect.x * cv.width, ry = rect.y * cv.height, rw = rect.w * cv.width, rh = rect.h * cv.height;
     ctx.drawImage(loaded.img, rx, ry, rw, rh, rx, ry, rw, rh);
     ctx.strokeStyle = "#3b82f6"; ctx.lineWidth = Math.max(3, cv.width * 0.004);
     ctx.strokeRect(rx, ry, rw, rh);
     cv.style.display = "block"; $("#icrp-ph").style.display = "none";
+    $("#icrp-dim").textContent = `${Math.round(rw)}×${Math.round(rh)}px`;
   }
 
   ["#icrp-x", "#icrp-y", "#icrp-w", "#icrp-h"].forEach((s) => { $(s).oninput = drawOverlay; });
@@ -605,9 +1803,7 @@ function renderImgCrop(tool) {
     };
   });
 
-  const drop = $("#icrp-drop"), inp = $("#icrp-inp");
-  drop.onclick = () => inp.click();
-  inp.onchange = async (e) => { if (e.target.files[0]) { loaded = await loadImageFromFile(e.target.files[0]); drawOverlay(); } };
+  bindImageDropZone($("#icrp-drop"), $("#icrp-inp"), async (f) => { loaded = await loadImageFromFile(f); drawOverlay(); });
 
   $("#icrp-run").onclick = async () => {
     if (!loaded) { showToast("Upload an image first"); return; }
@@ -651,13 +1847,11 @@ function renderImgRotateBatch(tool) {
       </div>
     </div>
   `;
-  const drop = $("#rot-drop"), inp = $("#rot-inp");
-  drop.onclick = () => inp.click();
-  inp.onchange = async (e) => {
+  bindImageDropZone($("#rot-drop"), $("#rot-inp"), async (files) => {
     items = [];
-    for (const f of e.target.files) items.push(await loadImageFromFile(f));
-    $("#rot-list").innerHTML = `${items.length} image(s) queued. Click Rotate All Images.`;
-  };
+    for (const f of files) items.push(await loadImageFromFile(f));
+    $("#rot-list").textContent = `${items.length} image(s) queued. Click Rotate All Images.`;
+  }, true);
 
   $("#rot-run").onclick = async () => {
     if (!items.length) { showToast("Upload images first"); return; }
@@ -676,8 +1870,8 @@ function renderImgRotateBatch(tool) {
       const url = URL.createObjectURL(blob);
       const outName = it.file.name.replace(/\.[^.]+$/, "") + `-rot${deg}.png`;
       const row = document.createElement("div");
-      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)";
-      row.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><img src="${url}" style="width:42px;height:42px;object-fit:cover;border-radius:6px"><span>${escapeHtml(outName)} (${cv.width}×${cv.height})</span></div><a class="panel-btn primary" href="${url}" download="${escapeHtml(outName)}">Download</a>`;
+      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);flex-wrap:wrap";
+      row.innerHTML = `<div style="display:flex;align-items:center;gap:10px;min-width:0"><img src="${url}" style="width:42px;height:42px;object-fit:cover;border-radius:6px;flex:none"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(outName)} (${cv.width}×${cv.height})</span></div><a class="panel-btn primary" href="${url}" download="${escapeHtml(outName)}">Download</a>`;
       list.appendChild(row);
     }
     showToast(`Rotated ${items.length} image(s) ✓`);
@@ -685,7 +1879,7 @@ function renderImgRotateBatch(tool) {
 }
 
 /* =========================================================================
-   9. CONVERT TO JPG (BULK)  &  10. CONVERT FROM JPG (PNG / WEBP / GIF)
+   9. CONVERT TO JPG (BULK)  &  10. CONVERT FROM JPG (PNG / WEBP)
    ========================================================================= */
 function renderImgConvertToJpg(tool) {
   let items = [];
@@ -708,16 +1902,15 @@ function renderImgConvertToJpg(tool) {
       </div>
     </div>
   `;
-  const drop = $("#c2j-drop"), inp = $("#c2j-inp");
-  drop.onclick = () => inp.click();
-  inp.onchange = async (e) => {
+  bindImageDropZone($("#c2j-drop"), $("#c2j-inp"), async (files) => {
     items = [];
-    for (const f of e.target.files) items.push(await loadImageFromFile(f));
-    $("#c2j-list").innerHTML = `${items.length} file(s) ready for JPG conversion.`;
-  };
+    for (const f of files) items.push(await loadImageFromFile(f));
+    $("#c2j-list").textContent = `${items.length} file(s) ready for JPG conversion.`;
+  }, true);
+
   $("#c2j-run").onclick = async () => {
     if (!items.length) { showToast("Upload images first"); return; }
-    const q = (Number($("#c2j-q").value) || 90) / 100;
+    const q = Math.min(1, Math.max(0.1, (Number($("#c2j-q").value) || 90) / 100));
     const list = $("#c2j-list"); list.innerHTML = "";
     for (const it of items) {
       const cv = document.createElement("canvas");
@@ -729,7 +1922,7 @@ function renderImgConvertToJpg(tool) {
       const url = URL.createObjectURL(blob);
       const outName = it.file.name.replace(/\.[^.]+$/, "") + ".jpg";
       const row = document.createElement("div");
-      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)";
+      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);flex-wrap:wrap";
       row.innerHTML = `<span>${escapeHtml(outName)} · ${formatSize(blob.size)}</span><a class="panel-btn primary" href="${url}" download="${escapeHtml(outName)}">Download JPG</a>`;
       list.appendChild(row);
     }
@@ -744,14 +1937,13 @@ function renderImgConvertFromJpg(tool) {
       ${toolHeaderShell(tool)}
       <div class="file-workspace">
         <div class="panel">
-          <div class="panel-head"><span>Upload JPG Image</span></div>
+          <div class="panel-head"><span>Upload JPG / Photo</span></div>
           <div class="panel-body form-card">
-            <div class="drop-zone" id="cfj-drop"><b>Drop JPG / JPEG Image</b><small>Convert into PNG, WebP, or GIF</small><input type="file" id="cfj-inp" accept="image/*" hidden></div>
+            <div class="drop-zone" id="cfj-drop"><b>Drop JPG / JPEG Image</b><small>Convert cleanly into PNG or WebP</small><input type="file" id="cfj-inp" accept="image/*" hidden></div>
             <div class="form-field"><label>Output Format</label>
               <select id="cfj-fmt">
                 <option value="png">PNG (Lossless)</option>
                 <option value="webp">WebP (Modern Compact)</option>
-                <option value="gif">GIF (Static Image)</option>
               </select>
             </div>
             <button type="button" class="cta-pill" id="cfj-run" style="width:fit-content">Convert Image <span>→</span></button>
@@ -760,17 +1952,21 @@ function renderImgConvertFromJpg(tool) {
         </div>
         <div class="panel">
           <div class="panel-head"><span>Converted Preview</span></div>
-          <div class="panel-body" style="display:grid;place-items:center"><img id="cfj-prev" style="display:none;max-width:100%;max-height:420px;border-radius:8px"><span id="cfj-ph" style="color:var(--text-muted)">Upload a JPG image to convert.</span></div>
+          <div class="panel-body studio-img-stage">
+            <img id="cfj-prev" style="display:none" alt="Preview">
+            <span id="cfj-ph" style="color:var(--text-muted);text-align:center">Upload a JPG image to convert.</span>
+          </div>
         </div>
       </div>
     </div>
   `;
-  const drop = $("#cfj-drop"), inp = $("#cfj-inp");
-  drop.onclick = () => inp.click();
-  inp.onchange = async (e) => { if (e.target.files[0]) { loaded = await loadImageFromFile(e.target.files[0]); $("#cfj-prev").src = loaded.dataUrl; $("#cfj-prev").style.display = "block"; $("#cfj-ph").style.display = "none"; } };
+  bindImageDropZone($("#cfj-drop"), $("#cfj-inp"), async (f) => {
+    loaded = await loadImageFromFile(f);
+    $("#cfj-prev").src = loaded.dataUrl; $("#cfj-prev").style.display = "block"; $("#cfj-ph").style.display = "none";
+  });
 
   $("#cfj-run").onclick = async () => {
-    if (!loaded) { showToast("Upload a JPG first"); return; }
+    if (!loaded) { showToast("Upload an image first"); return; }
     const fmt = $("#cfj-fmt").value;
     const cv = document.createElement("canvas");
     cv.width = loaded.img.naturalWidth; cv.height = loaded.img.naturalHeight;
@@ -809,8 +2005,8 @@ function renderImgHtmlToImage(tool) {
         <div class="panel">
           <div class="panel-head"><span>Captured Image Preview</span></div>
           <div class="panel-body">
-            <div id="h2i-prev-wrap" style="min-height:220px;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto">
-              <img id="h2i-img" style="max-width:100%;border-radius:6px" alt="Rendered HTML">
+            <div id="h2i-prev-wrap" class="studio-img-stage" style="min-height:240px;border:1px solid var(--line);border-radius:10px;background:var(--bg)">
+              <img id="h2i-img" alt="Rendered HTML">
             </div>
             ${renderDownloadCardHtml("h2i", "html-capture.png")}
           </div>
@@ -822,7 +2018,6 @@ function renderImgHtmlToImage(tool) {
   async function renderHtml() {
     const w = Number($("#h2i-w").value) || 800, h = Number($("#h2i-h").value) || 320, fmt = $("#h2i-fmt").value;
     const rawHtml = $("#h2i-code").value;
-    // Strip script tags for safe SVG foreignObject rendering
     const safeMarkup = rawHtml.replace(/<script[\s\S]*?<\/script>/gi, "");
     const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${w}px;height:${h}px;overflow:hidden">${safeMarkup}</div></foreignObject></svg>`;
     const svgBlob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
@@ -852,7 +2047,7 @@ function renderImgHtmlToImage(tool) {
    12. WATERMARK IMAGE (TEXT OR LOGO OVERLAY)
    ========================================================================= */
 function renderImgWatermark(tool) {
-  let loaded = null, logoLoaded = null;
+  let loaded = null, logoLoaded = null, blobTimer = null;
   app.innerHTML = `
     <div class="tool-view page-enter">
       ${toolHeaderShell(tool)}
@@ -860,7 +2055,7 @@ function renderImgWatermark(tool) {
         <div class="panel">
           <div class="panel-head"><span>Watermark Settings</span></div>
           <div class="panel-body form-card">
-            <div class="drop-zone" id="iwm-drop" style="padding:18px"><b>Drop Target Image</b><input type="file" id="iwm-inp" accept="image/*" hidden></div>
+            <div class="drop-zone" id="iwm-drop" style="padding:18px"><b>Drop Target Image</b><small>Stamp custom text or transparent logo overlays</small><input type="file" id="iwm-inp" accept="image/*" hidden></div>
             <div class="form-field"><label>Watermark Text</label><input type="text" id="iwm-txt" value="© PDF STUDIO"></div>
             <div class="form-field"><label>Or Upload Logo PNG (Optional)</label><input type="file" id="iwm-logo" accept="image/*" style="font-size:12px"></div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -878,13 +2073,16 @@ function renderImgWatermark(tool) {
         </div>
         <div class="panel">
           <div class="panel-head"><span>Watermarked Preview</span></div>
-          <div class="panel-body" style="display:grid;place-items:center"><canvas id="iwm-cv" style="display:none;max-height:460px"></canvas><span id="iwm-ph" style="color:var(--text-muted)">Upload an image to apply a watermark.</span></div>
+          <div class="panel-body studio-img-stage">
+            <canvas id="iwm-cv" style="display:none"></canvas>
+            <span id="iwm-ph" style="color:var(--text-muted);text-align:center">Upload an image to apply a watermark.</span>
+          </div>
         </div>
       </div>
     </div>
   `;
 
-  async function render() {
+  function render() {
     if (!loaded) return;
     const cv = $("#iwm-cv"); cv.width = loaded.img.naturalWidth; cv.height = loaded.img.naturalHeight;
     const ctx = cv.getContext("2d");
@@ -894,7 +2092,7 @@ function renderImgWatermark(tool) {
     const pos = $("#iwm-pos").value;
 
     if (logoLoaded) {
-      const lw = cv.width * 0.22, lh = lw * (logoLoaded.img.naturalHeight / logoLoaded.img.naturalWidth);
+      const lw = cv.width * 0.22, lh = lw * (logoLoaded.img.naturalHeight / (logoLoaded.img.naturalWidth || 1));
       if (pos === "bottom-right") ctx.drawImage(logoLoaded.img, cv.width - lw - 24, cv.height - lh - 24, lw, lh);
       else ctx.drawImage(logoLoaded.img, (cv.width - lw) / 2, (cv.height - lh) / 2, lw, lh);
     } else {
@@ -921,19 +2119,20 @@ function renderImgWatermark(tool) {
     }
     ctx.restore();
     cv.style.display = "block"; $("#iwm-ph").style.display = "none";
-    const blob = await canvasToBlob(cv, "image/png");
-    bindDownloadCard("iwm", blob, loaded.file.name.replace(/\.[^.]+$/, "") + "-watermarked.png", `${cv.width}×${cv.height}px · ${formatSize(blob.size)}`);
+    clearTimeout(blobTimer);
+    blobTimer = setTimeout(async () => {
+      const blob = await canvasToBlob(cv, "image/png");
+      if (blob) bindDownloadCard("iwm", blob, loaded.file.name.replace(/\.[^.]+$/, "") + "-watermarked.png", `${cv.width}×${cv.height}px · ${formatSize(blob.size)}`);
+    }, 180);
   }
 
   ["#iwm-txt", "#iwm-op", "#iwm-pos"].forEach((s) => { $(s).oninput = render; });
   $("#iwm-logo").onchange = async (e) => { if (e.target.files[0]) { logoLoaded = await loadImageFromFile(e.target.files[0]); render(); } };
-  const drop = $("#iwm-drop"), inp = $("#iwm-inp");
-  drop.onclick = () => inp.click();
-  inp.onchange = async (e) => { if (e.target.files[0]) { loaded = await loadImageFromFile(e.target.files[0]); render(); } };
+  bindImageDropZone($("#iwm-drop"), $("#iwm-inp"), async (f) => { loaded = await loadImageFromFile(f); render(); });
 }
 
 /* =========================================================================
-   13. BLUR FACE & PRIVACY REDACT (AUTO SKIN/FACE DETECT + MANUAL DRAG BLUR)
+   13. BLUR FACE & PRIVACY REDACT (AUTO FACE DETECT + SMOOTH DRAG BLUR)
    ========================================================================= */
 function renderImgBlurFace(tool) {
   let loaded = null, regions = [], startPt = null;
@@ -956,16 +2155,16 @@ function renderImgBlurFace(tool) {
         </div>
         <div class="panel">
           <div class="panel-head"><span>Drag on Photo to Blur Custom Regions</span></div>
-          <div class="panel-body" style="display:grid;place-items:center">
-            <canvas id="bf-cv" style="display:none;cursor:crosshair;max-height:480px"></canvas>
-            <span id="bf-ph" style="color:var(--text-muted)">Upload a photo to detect &amp; blur faces privately on your device.</span>
+          <div class="panel-body studio-img-stage">
+            <canvas id="bf-cv" style="display:none;cursor:crosshair;touch-action:none"></canvas>
+            <span id="bf-ph" style="color:var(--text-muted);text-align:center">Upload a photo to detect &amp; blur faces privately on your device.</span>
           </div>
         </div>
       </div>
     </div>
   `;
 
-  async function redraw(tempBox = null) {
+  async function redraw(tempBox = null, exportDownload = true) {
     if (!loaded) return;
     const blurPx = Number($("#bf-str").value) || 22;
     $("#bf-bv").textContent = blurPx + "px";
@@ -979,18 +2178,19 @@ function renderImgBlurFace(tool) {
       const rx = r.x * cv.width, ry = r.y * cv.height, rw = r.w * cv.width, rh = r.h * cv.height;
       ctx.save();
       ctx.beginPath();
-      ctx.ellipse(rx + rw / 2, ry + rh / 2, rw / 2, rh / 2, 0, 0, Math.PI * 2);
+      ctx.ellipse(rx + rw / 2, ry + rh / 2, Math.max(1, rw / 2), Math.max(1, rh / 2), 0, 0, Math.PI * 2);
       ctx.clip();
       ctx.filter = `blur(${blurPx}px)`;
       ctx.drawImage(loaded.img, 0, 0);
       ctx.restore();
     }
     cv.style.display = "block"; $("#bf-ph").style.display = "none";
-    const blob = await canvasToBlob(cv, "image/png");
-    bindDownloadCard("bf", blob, loaded.file.name.replace(/\.[^.]+$/, "") + "-blurred.png", `${regions.length} blurred region(s) · ${formatSize(blob.size)}`);
+    if (exportDownload) {
+      const blob = await canvasToBlob(cv, "image/png");
+      if (blob) bindDownloadCard("bf", blob, loaded.file.name.replace(/\.[^.]+$/, "") + "-blurred.png", `${regions.length} blurred region(s) · ${formatSize(blob.size)}`);
+    }
   }
 
-  // Automatic client-side FaceDetector API (Chrome/Edge) with skin-cluster fallback
   $("#bf-auto").onclick = async () => {
     if (!loaded) { showToast("Upload a photo first"); return; }
     if ("FaceDetector" in window) {
@@ -1002,13 +2202,12 @@ function renderImgBlurFace(tool) {
             const b = f.boundingBox;
             regions.push({ x: b.x / loaded.img.naturalWidth, y: b.y / loaded.img.naturalHeight, w: b.width / loaded.img.naturalWidth, h: b.height / loaded.img.naturalHeight });
           });
-          redraw();
+          await redraw(null, true);
           showToast(`Detected & blurred ${faces.length} face(s) ✓`);
           return;
         }
       } catch {}
     }
-    // Skin-tone heuristic bounding cluster fallback in upper-center portrait region
     const w = 160, h = Math.round(160 * (loaded.img.naturalHeight / loaded.img.naturalWidth));
     const tmp = document.createElement("canvas"); tmp.width = w; tmp.height = h;
     const tctx = tmp.getContext("2d"); tctx.drawImage(loaded.img, 0, 0, w, h);
@@ -1027,7 +2226,7 @@ function renderImgBlurFace(tool) {
     }
     if (hits > 60 && maxX > minX && maxY > minY) {
       regions.push({ x: minX / w, y: minY / h, w: (maxX - minX) / w, h: (maxY - minY) / h });
-      redraw();
+      await redraw(null, true);
       showToast("Auto-detected face region — drag to add more blur areas ✓");
     } else {
       showToast("Drag directly on the image to blur any face or sensitive area");
@@ -1035,9 +2234,9 @@ function renderImgBlurFace(tool) {
   };
 
   const cv = $("#bf-cv");
-  const norm = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
-  cv.onpointerdown = (e) => { if (!loaded) return; startPt = norm(e); };
-  cv.onpointermove = (e) => { if (!startPt) return; const c = norm(e); redraw({ x: Math.min(startPt.x, c.x), y: Math.min(startPt.y, c.y), w: Math.abs(c.x - startPt.x), h: Math.abs(c.y - startPt.y) }); };
+  const norm = (e) => { const r = cv.getBoundingClientRect(); return { x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) }; };
+  cv.onpointerdown = (e) => { if (!loaded) return; cv.setPointerCapture(e.pointerId); startPt = norm(e); };
+  cv.onpointermove = (e) => { if (!startPt) return; const c = norm(e); redraw({ x: Math.min(startPt.x, c.x), y: Math.min(startPt.y, c.y), w: Math.abs(c.x - startPt.x), h: Math.abs(c.y - startPt.y) }, false); };
   cv.onpointerup = (e) => {
     if (!startPt) return;
     const c = norm(e);
@@ -1045,13 +2244,11 @@ function renderImgBlurFace(tool) {
       regions.push({ x: Math.min(startPt.x, c.x), y: Math.min(startPt.y, c.y), w: Math.abs(c.x - startPt.x), h: Math.abs(c.y - startPt.y) });
     }
     startPt = null;
-    redraw();
+    redraw(null, true);
   };
 
-  $("#bf-str").oninput = () => redraw();
-  $("#bf-undo").onclick = () => { regions.pop(); redraw(); };
-  $("#bf-clear").onclick = () => { regions = []; redraw(); };
-  const drop = $("#bf-drop"), inp = $("#bf-inp");
-  drop.onclick = () => inp.click();
-  inp.onchange = async (e) => { if (e.target.files[0]) { loaded = await loadImageFromFile(e.target.files[0]); regions = []; redraw(); } };
+  $("#bf-str").oninput = () => redraw(null, true);
+  $("#bf-undo").onclick = () => { regions.pop(); redraw(null, true); };
+  $("#bf-clear").onclick = () => { regions = []; redraw(null, true); };
+  bindImageDropZone($("#bf-drop"), $("#bf-inp"), async (f) => { loaded = await loadImageFromFile(f); regions = []; await redraw(null, true); });
 }

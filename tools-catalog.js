@@ -648,7 +648,8 @@ const TOOLS = [
       if(!input) return "";
       const buf = new TextEncoder().encode(input);
       const hex = b => Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0")).join("");
-      if(opts.algo === "ALL") {
+      const algo = typeof opts?.algo === "string" && opts.algo ? opts.algo : "SHA-256";
+      if(algo === "ALL") {
         const [s1, s256, s512] = await Promise.all([
           crypto.subtle.digest("SHA-1", buf),
           crypto.subtle.digest("SHA-256", buf),
@@ -656,7 +657,7 @@ const TOOLS = [
         ]);
         return `SHA-256:\n${hex(s256)}\n\nSHA-512:\n${hex(s512)}\n\nSHA-1:\n${hex(s1)}`;
       }
-      const digest = await crypto.subtle.digest(opts.algo || "SHA-256", buf);
+      const digest = await crypto.subtle.digest(algo, buf);
       return hex(digest);
     }
   },

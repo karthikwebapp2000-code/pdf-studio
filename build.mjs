@@ -11,6 +11,7 @@ const PUBLIC_FILES = [
   "tools-1000.js",
   "pages-content.js",
   "studio-pdf.js",
+  "bg-remover-engine.js",
   "studio-image.js",
   "studio-verify.js",
   "firebase-client.js",
