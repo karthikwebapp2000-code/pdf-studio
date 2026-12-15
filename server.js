@@ -671,6 +671,94 @@ app.post('/api/pdf-ocr', upload.single('file'), async (req, res) => {
 });
 
 /* =========================================================================
+   API 3B: GEMINI VISION PORTRAIT, DRESS & FACE RETOUCH AUTO-ADVISOR
+   Uses free-tier gemini-4-hydrogen with structured JSON slider calibration
+   ========================================================================= */
+app.post(
+  '/api/ai-portrait-advisor',
+  upload.fields([
+    { name: 'person', maxCount: 1 },
+    { name: 'garment', maxCount: 1 },
+  ]),
+  async (req, res) => {
+    try {
+      const personFile = req.files?.person?.[0];
+      const garmentFile = req.files?.garment?.[0];
+      if (!personFile) {
+        return res.status(400).json({ error: 'Please upload a person portrait photo first.' });
+      }
+      const allowedImg = ['image/png', 'image/jpeg', 'image/webp'];
+      if (!allowedImg.includes(personFile.mimetype || 'image/jpeg')) {
+        return res.status(400).json({ error: 'Unsupported person image format. Use PNG, JPG, or WebP.' });
+      }
+      const ai = getGeminiClient();
+      if (!ai) {
+        return res.status(503).json({ error: 'Gemini Vision advisor is unavailable because GEMINI_API_KEY is not configured on the server.' });
+      }
+
+      const goal = String(req.body?.goal || 'Balanced natural studio portrait and realistic outfit blend').slice(0, 300);
+      const parts = [
+        { inlineData: { mimeType: personFile.mimetype || 'image/jpeg', data: personFile.buffer.toString('base64') } },
+      ];
+      if (garmentFile && allowedImg.includes(garmentFile.mimetype || 'image/jpeg')) {
+        parts.push({ inlineData: { mimeType: garmentFile.mimetype || 'image/jpeg', data: garmentFile.buffer.toString('base64') } });
+      }
+      parts.push({
+        text: [
+          garmentFile
+            ? 'Image 1 is the target person portrait. Image 2 is the reference dress/outfit (possibly worn by another person).'
+            : 'Image 1 is the target person portrait to retouch and style.',
+          `User styling goal: ${goal}`,
+          'Analyze face lighting, skin tone warmth, shadow under eyes, outfit color/lighting contrast, and recommend exact retouch & blend slider values in JSON.',
+        ].join('\n'),
+      });
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: { parts },
+        config: {
+          systemInstruction:
+            'You are a professional fashion portrait retoucher and studio lighting director. Return realistic, flattering calibration numbers within each field range so the edited photo looks natural and editorial—never over-processed.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              style_summary: { type: Type.STRING, description: '1-2 sentence portrait & outfit styling critique.' },
+              lighting_match_score: { type: Type.NUMBER, description: '0 to 100 lighting compatibility score.' },
+              color_harmony_note: { type: Type.STRING, description: 'Short advice on outfit-to-skin-tone & backdrop color harmony.' },
+              recommended_settings: {
+                type: Type.OBJECT,
+                properties: {
+                  skinSmooth: { type: Type.NUMBER, description: '0 to 70' },
+                  faceGlow: { type: Type.NUMBER, description: '0 to 60' },
+                  underEyeLift: { type: Type.NUMBER, description: '0 to 55' },
+                  skinWarmth: { type: Type.NUMBER, description: '-25 to 25' },
+                  eyeClarity: { type: Type.NUMBER, description: '10 to 65' },
+                  cheekBlush: { type: Type.NUMBER, description: '0 to 40' },
+                  studioLight: { type: Type.NUMBER, description: '0 to 55' },
+                  dressLightingMatch: { type: Type.NUMBER, description: '25 to 90' },
+                  bokehBlur: { type: Type.NUMBER, description: '6 to 24' },
+                  studioBgHex: { type: Type.STRING, description: 'Hex color like #f1f5f9 or #1e293b' },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      const advisor = JSON.parse((response.text || '{}').trim());
+      return res.json({
+        model: 'gemini-4-hydrogen',
+        analyzed_at: new Date().toISOString(),
+        advisor,
+      });
+    } catch (err) {
+      return res.status(500).json({ error: err instanceof Error ? err.message : 'Gemini Vision styling analysis failed' });
+    }
+  }
+);
+
+/* =========================================================================
    API 4: XML / DOCX / PDF HASH & SIGNATURE INSPECTOR
    ========================================================================= */
 app.post('/api/verify-document-integrity', upload.single('file'), async (req, res) => {

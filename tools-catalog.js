@@ -271,6 +271,16 @@ const TOOLS = [
     tags: ["image", "remove background", "transparent", "png", "cutout"]
   },
   {
+    id: "img-ai-dress-face",
+    name: "AI Dress Swap & Face Edit Studio",
+    category: "image",
+    ui_template: "file_document",
+    wasm_module: "image_engine.wasm",
+    icon: "❖",
+    desc: "Transfer outfits from another person photo onto your portrait, match ambient lighting, retouch skin/eyes/lips, and calibrate with Gemini AI Vision.",
+    tags: ["image", "dress", "outfit", "clothes", "virtual try-on", "face edit", "retouch", "portrait", "gemini", "ai"]
+  },
+  {
     id: "img-photo-editor",
     name: "Photo Editor (Filters, Frames, Text & Stickers)",
     category: "image",

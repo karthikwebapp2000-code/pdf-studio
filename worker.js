@@ -644,6 +644,76 @@ async function handleApi(request, env, pathname) {
       });
     }
 
+    if (pathname === "/api/ai-portrait-advisor") {
+      const personFile = await readUploadedFile(formData, "person");
+      const garmentFile = await readUploadedFile(formData, "garment");
+      if (!personFile) return jsonResponse({ error: "Please upload a person portrait photo first." }, 400);
+      const allowedImg = ["image/png", "image/jpeg", "image/webp"];
+      if (!allowedImg.includes(personFile.mimetype || "image/jpeg")) {
+        return jsonResponse({ error: "Unsupported person image format. Use PNG, JPG, or WebP." }, 400);
+      }
+      const ai = getGeminiClient(env);
+      if (!ai) {
+        return jsonResponse({ error: "Gemini Vision advisor is unavailable because GEMINI_API_KEY is not configured on this worker." }, 503);
+      }
+
+      const goal = String(formData.get("goal") || "Balanced natural studio portrait and realistic outfit blend").slice(0, 300);
+      const parts = [
+        { inlineData: { mimeType: personFile.mimetype || "image/jpeg", data: personFile.buffer.toString("base64") } }
+      ];
+      if (garmentFile && allowedImg.includes(garmentFile.mimetype || "image/jpeg")) {
+        parts.push({ inlineData: { mimeType: garmentFile.mimetype || "image/jpeg", data: garmentFile.buffer.toString("base64") } });
+      }
+      parts.push({
+        text: [
+          garmentFile
+            ? "Image 1 is the target person portrait. Image 2 is the reference dress/outfit."
+            : "Image 1 is the target person portrait to retouch and style.",
+          `User styling goal: ${goal}`,
+          "Analyze face lighting, skin warmth, under-eye shadows, and outfit harmony, then return recommended calibration settings as JSON."
+        ].join("\n")
+      });
+
+      const response = await ai.models.generateContent({
+        model: "gemini-4-hydrogen",
+        contents: { parts },
+        config: {
+          systemInstruction:
+            "You are a professional fashion portrait retoucher and studio lighting director. Return realistic, flattering calibration numbers within each range.",
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              style_summary: { type: Type.STRING },
+              lighting_match_score: { type: Type.NUMBER },
+              color_harmony_note: { type: Type.STRING },
+              recommended_settings: {
+                type: Type.OBJECT,
+                properties: {
+                  skinSmooth: { type: Type.NUMBER },
+                  faceGlow: { type: Type.NUMBER },
+                  underEyeLift: { type: Type.NUMBER },
+                  skinWarmth: { type: Type.NUMBER },
+                  eyeClarity: { type: Type.NUMBER },
+                  cheekBlush: { type: Type.NUMBER },
+                  studioLight: { type: Type.NUMBER },
+                  dressLightingMatch: { type: Type.NUMBER },
+                  bokehBlur: { type: Type.NUMBER },
+                  studioBgHex: { type: Type.STRING }
+                }
+              }
+            }
+          }
+        }
+      });
+
+      return jsonResponse({
+        model: "gemini-4-hydrogen",
+        analyzed_at: new Date().toISOString(),
+        advisor: JSON.parse((response.text || "{}").trim())
+      });
+    }
+
     if (pathname === "/api/verify-document-integrity") {
       const file = await readUploadedFile(formData, "file");
       if (!file) return jsonResponse({ error: "Please upload a PDF, XML, or DOCX file." }, 400);

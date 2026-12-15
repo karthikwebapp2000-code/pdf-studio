@@ -9,6 +9,7 @@ const IMAGE_STUDIO_IDS = new Set([
   "img-compress",
   "img-upscale",
   "img-remove-bg",
+  "img-ai-dress-face",
   "img-photo-editor",
   "img-meme-generator",
   "img-resize",
@@ -123,6 +124,7 @@ window.renderAdvancedImageTool = function (tool) {
     case "img-compress": return renderImgCompress(tool);
     case "img-upscale": return renderImgUpscale(tool);
     case "img-remove-bg": return renderImgRemoveBg(tool);
+    case "img-ai-dress-face": return renderImgAiDressFace(tool);
     case "img-photo-editor": return renderImgPhotoEditor(tool);
     case "img-meme-generator": return renderImgMemeGenerator(tool);
     case "img-resize": return renderImgResize(tool);
@@ -2252,3 +2254,1121 @@ function renderImgBlurFace(tool) {
   $("#bf-clear").onclick = () => { regions = []; redraw(null, true); };
   bindImageDropZone($("#bf-drop"), $("#bf-inp"), async (f) => { loaded = await loadImageFromFile(f); regions = []; await redraw(null, true); });
 }
+
+/* =========================================================================
+   14. AI DRESS SWAP, OUTFIT TRANSFER & FACE EDIT STUDIO
+       - Upload Target Person + Reference Dress / Another Person Wearing Dress
+       - Auto-Extract Garment (strips background & reference head with curved
+         neckline), Ambient Lighting/White-Balance Match & Collar Preservation
+       - Real-Time Bilateral Skin Smoothing, Face Glow, Under-Eye Lift, Warmth,
+         Cheek Blush, Eye Clarity, Lip Tint, Studio Lighting & Eyewear Try-On
+       - Free-Tier Gemini Vision Auto-Style & Retouch Calibration (/api/ai-portrait-advisor)
+       - Interactive Canvas: Drag Dress, Drag Face Zone, Erase/Restore Dress
+         Brush, Before/After Split Slider, Hold-to-Peek & Full-Res Export
+   ========================================================================= */
+function renderImgAiDressFace(tool) {
+  const Studio = window.AiPortraitStudioEngine;
+  const BgEng = window.BgRemoverEngine;
+
+  // Source person state
+  let personName = "portrait.png";
+  let personOrigCanvas = null;      // Full-res normalized canvas (<= 4096px)
+  let personPreviewCanvas = null;   // Preview-res canvas (<= 1100px for 60fps DSP)
+  let personMaskCanvas = null;      // Foreground mask for BG bokeh / solid / collar layering
+  let personProfile = null;         // { faceBox, neckY, shoulderWidth, avgSkinRgb, avgAllRgb, avgLum }
+  let faceBox = { cx: 0.5, cy: 0.30, rx: 0.16, ry: 0.19 };
+
+  // Reference dress / outfit state
+  let refOrigCanvas = null;
+  let garmentSource = null;         // Cropped garment RGBA canvas
+  let garmentMask = null;           // Editable garment alpha mask
+  let garmentUndo = [];
+  let garmentRedo = [];
+  let garmentLabel = "None";
+
+  // Garment extraction & fit settings
+  let removeRefHead = true;
+  let neckCutPct = 26;
+  let neckCurve = 10;
+  let dressLightingMatch = 60;
+  let keepHeadAbove = true;
+  let headBlendY = 0.48;
+  const dressTf = { x: 0.5, y: 0.68, scaleX: 0.66, scaleY: 1.0, rotation: 0, opacity: 1.0 };
+
+  // Face retouch & portrait settings
+  const faceCfg = {
+    skinSmooth: 28,
+    faceGlow: 18,
+    underEyeLift: 16,
+    skinWarmth: 4,
+    cheekBlush: 10,
+    eyeClarity: 28,
+    lipTintStrength: 0,
+    lipTintColor: "#d94668",
+    studioLight: 18,
+    globalContrast: 6,
+    accessory: "none"
+  };
+
+  // Studio background & export settings
+  let bgMode = "original"; // original | bokeh | solid | gradient
+  let bgSolidColor = "#f1f5f9";
+  let bgGradStops = ["#1e3a8a", "#0f172a"];
+  let bokehBlurPx = 14;
+  let cropAspect = "original"; // original | 1:1 | 4:5 | 3:4
+  let exportFmt = "image/png";
+
+  // Interactive viewport state
+  let activeTab = "photos"; // photos | dress | face | studio
+  let canvasMode = "move_dress"; // move_dress | compare | face_box | erase_dress | restore_dress
+  let splitRatio = 0.5;
+  let isHoldingPeek = false;
+  let zoom = 1, panX = 0, panY = 0;
+  let brushSize = 26;
+  let brushSoftness = 0.4;
+  let hoverPt = null;
+  let pointerState = null; // { mode, startX, startY, origX, origY, lastPt }
+  let showFaceGuide = false;
+  let runSeq = 0;
+
+  // Offscreen caches for 60fps UI responsiveness
+  const previewRetouchedCv = document.createElement("canvas");
+  let previewRelitGarmentCv = null;
+  const previewMasterCv = document.createElement("canvas");
+  let retouchDirty = true;
+  let garmentDirty = true;
+
+  function markRetouchDirty() { retouchDirty = true; }
+  function markGarmentDirty() { garmentDirty = true; }
+
+  app.innerHTML = `
+    <div class="tool-view page-enter">
+      ${toolHeaderShell(tool)}
+
+      <div class="rbg-workspace">
+        <!-- LEFT STUDIO CONTROLS -->
+        <div class="panel rbg-sidebar">
+          <div class="panel-head">
+            <span>AI Dress &amp; Face Studio</span>
+            <span id="adf-badge" class="mono-num" style="font-size:11px;color:var(--accent)">Studio Ready</span>
+          </div>
+          <div class="panel-body form-card">
+            <!-- 4-SECTION STUDIO TABS -->
+            <div class="rbg-tool-tabs" id="adf-main-tabs">
+              <button type="button" class="rbg-tab active" data-tab="photos">1. Photos</button>
+              <button type="button" class="rbg-tab" data-tab="dress">2. Dress</button>
+              <button type="button" class="rbg-tab" data-tab="face">3. Face</button>
+              <button type="button" class="rbg-tab" data-tab="studio">4. Export</button>
+            </div>
+
+            <!-- SHARED PROGRESS BAR -->
+            <div id="adf-progress-wrap" class="rbg-progress-wrap" style="display:none">
+              <div class="rbg-progress-top">
+                <span id="adf-progress-lbl">Analyzing portrait...</span>
+                <span id="adf-progress-pct" class="mono-num">0%</span>
+              </div>
+              <div class="rbg-progress-track"><div id="adf-progress-fill" class="rbg-progress-fill"></div></div>
+            </div>
+
+            <!-- TAB 1: PHOTOS & GEMINI VISION AUTO-STYLIST -->
+            <div id="adf-pane-photos" style="display:flex;flex-direction:column;gap:12px">
+              <div class="rbg-section-box">
+                <div class="rbg-section-title">Step A · Target Person Photo</div>
+                <div class="drop-zone" id="adf-person-drop" style="padding:14px 12px">
+                  <b>Drop Person Photo / Paste (Ctrl+V)</b>
+                  <small>Portrait, selfie, or full-body photo (PNG/JPG/WebP)</small>
+                  <input type="file" id="adf-person-inp" accept="image/*" hidden>
+                </div>
+                <div style="display:flex;gap:6px;margin-top:8px">
+                  <button type="button" class="panel-btn" id="adf-sample-person" style="flex:1">Load Sample Portrait</button>
+                </div>
+              </div>
+
+              <div class="rbg-section-box">
+                <div class="rbg-section-title">Step B · Another Person's Dress / Outfit</div>
+                <div class="drop-zone" id="adf-ref-drop" style="padding:14px 12px">
+                  <b>Drop Reference Dress or Another Person</b>
+                  <small>Auto-removes background &amp; reference head to extract dress</small>
+                  <input type="file" id="adf-ref-inp" accept="image/*" hidden>
+                </div>
+                <div style="font-size:11px;color:var(--text-muted);margin:8px 0 5px;font-weight:600">Or Pick an Instant Studio Outfit:</div>
+                <div class="rbg-samples-grid" id="adf-presets">
+                  <button type="button" class="rbg-sample-btn" data-preset="navy_blazer">Navy Blazer</button>
+                  <button type="button" class="rbg-sample-btn" data-preset="black_suit">Formal Suit</button>
+                  <button type="button" class="rbg-sample-btn" data-preset="crimson_gown">Crimson Gown</button>
+                  <button type="button" class="rbg-sample-btn" data-preset="royal_kurta">Royal Kurta</button>
+                  <button type="button" class="rbg-sample-btn" data-preset="leather_jacket" style="grid-column:span 2">Moto Leather Jacket</button>
+                </div>
+                <button type="button" class="panel-btn" id="adf-clear-dress" style="width:100%;margin-top:8px">Remove Dress Layer (Face Edit Only)</button>
+              </div>
+
+              <div class="rbg-section-box">
+                <div class="rbg-section-title">Gemini AI Vision Auto-Stylist</div>
+                <input type="text" id="adf-goal" placeholder="Style goal (e.g., LinkedIn headshot, warm festive glow)..." style="margin-bottom:8px">
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" class="cta-pill" id="adf-gemini-btn" style="flex:1;justify-content:center;padding:8px 12px;font-size:12.5px">Gemini AI Auto-Style <span>✦</span></button>
+                  <button type="button" class="panel-btn" id="adf-local-tune" title="Instant offline lighting & skin calibration">Local Auto</button>
+                </div>
+                <div id="adf-ai-card" style="display:none;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font-size:12px;line-height:1.5"></div>
+              </div>
+            </div>
+
+            <!-- TAB 2: DRESS EXTRACT, FIT & LIGHTING MATCH -->
+            <div id="adf-pane-dress" style="display:none;flex-direction:column;gap:12px">
+              <div class="rbg-section-box">
+                <div class="rbg-section-title">Reference Person Head Stripper</div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text);cursor:pointer;margin-bottom:8px">
+                  <input type="checkbox" id="adf-strip-head" checked> Auto-Remove Reference Person's Head
+                </label>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <div class="form-field"><label>Neckline Cut Height <span id="adf-nc-v" class="mono-num">26%</span></label><input type="range" id="adf-nc" min="0" max="55" value="26"></div>
+                  <div class="form-field"><label>Collar V/U Curve <span id="adf-nv-v" class="mono-num">10%</span></label><input type="range" id="adf-nv" min="0" max="24" value="10"></div>
+                </div>
+                <button type="button" class="panel-btn" id="adf-reextract" style="width:100%;margin-top:8px">Re-Extract Uploaded Dress</button>
+              </div>
+
+              <div class="rbg-section-box">
+                <div class="rbg-section-title">Dress Fit, Scale &amp; Lighting Match</div>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <div class="form-field"><label>Dress Width <span id="adf-sx-v" class="mono-num">66%</span></label><input type="range" id="adf-sx" min="20" max="140" value="66"></div>
+                  <div class="form-field"><label>Dress Height Ratio <span id="adf-sy-v" class="mono-num">100%</span></label><input type="range" id="adf-sy" min="55" max="155" value="100"></div>
+                  <div class="form-field"><label>Shoulder Tilt <span id="adf-rot-v" class="mono-num">0°</span></label><input type="range" id="adf-rot" min="-25" max="25" value="0"></div>
+                  <div class="form-field"><label>Ambient Lighting Match <span id="adf-lm-v" class="mono-num">60%</span></label><input type="range" id="adf-lm" min="0" max="100" value="60"></div>
+                  <div class="form-field"><label>Dress Opacity <span id="adf-op-v" class="mono-num">100%</span></label><input type="range" id="adf-op" min="20" max="100" value="100"></div>
+                </div>
+                <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)">
+                  <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text);cursor:pointer;margin-bottom:8px">
+                    <input type="checkbox" id="adf-keep-head" checked> Keep Person's Face &amp; Chin Above Collar
+                  </label>
+                  <div class="form-field"><label>Chin / Collar Split Line <span id="adf-hb-v" class="mono-num">48%</span></label><input type="range" id="adf-hb" min="18" max="78" value="48"></div>
+                </div>
+              </div>
+
+              <div class="rbg-section-box">
+                <div class="rbg-section-title">Dress Edge Brush (Tuck Hair / Clean Collar)</div>
+                <div class="form-field"><label>Brush Size <span id="adf-bs-v" class="mono-num">26px</span></label><input type="range" id="adf-bs" min="6" max="100" value="26"></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+                  <button type="button" class="panel-btn" id="adf-undo-dress">↶ Undo Brush</button>
+                  <button type="button" class="panel-btn" id="adf-redo-dress">↷ Redo</button>
+                  <button type="button" class="panel-btn" id="adf-reset-tf">Reset Fit</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 3: FACE EDIT & PORTRAIT RETOUCH -->
+            <div id="adf-pane-face" style="display:none;flex-direction:column;gap:12px">
+              <div class="rbg-section-box">
+                <div class="rbg-section-title">Skin Retouch &amp; Natural Glow</div>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <div class="form-field"><label>Skin Smoothing (Bilateral) <span id="adf-sm-v" class="mono-num">28</span></label><input type="range" id="adf-sm" min="0" max="100" value="28"></div>
+                  <div class="form-field"><label>Face Glow / Brighten <span id="adf-fg-v" class="mono-num">18</span></label><input type="range" id="adf-fg" min="0" max="100" value="18"></div>
+                  <div class="form-field"><label>Under-Eye Brightener <span id="adf-ue-v" class="mono-num">16</span></label><input type="range" id="adf-ue" min="0" max="100" value="16"></div>
+                  <div class="form-field"><label>Skin Tone Warmth <span id="adf-sw-v" class="mono-num">+4</span></label><input type="range" id="adf-sw" min="-35" max="35" value="4"></div>
+                  <div class="form-field"><label>Rosy Cheek Blush <span id="adf-cb-v" class="mono-num">10</span></label><input type="range" id="adf-cb" min="0" max="100" value="10"></div>
+                </div>
+              </div>
+
+              <div class="rbg-section-box">
+                <div class="rbg-section-title">Eyes, Lips, Lighting &amp; Eyewear</div>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <div class="form-field"><label>Eye Clarity &amp; Sharpness <span id="adf-ec-v" class="mono-num">28</span></label><input type="range" id="adf-ec" min="0" max="100" value="28"></div>
+                  <div class="form-field"><label>Studio Key Light <span id="adf-sl-v" class="mono-num">18</span></label><input type="range" id="adf-sl" min="0" max="100" value="18"></div>
+                  <div class="form-field"><label>Portrait Contrast <span id="adf-gc-v" class="mono-num">+6</span></label><input type="range" id="adf-gc" min="-25" max="35" value="6"></div>
+                  <div style="display:flex;gap:8px;align-items:center">
+                    <div class="form-field" style="flex:1"><label>Lip Tint <span id="adf-lt-v" class="mono-num">0%</span></label><input type="range" id="adf-lt" min="0" max="100" value="0"></div>
+                    <input type="color" id="adf-lt-col" value="#d94668" title="Lip tint shade" style="width:30px;height:30px;border:1px solid var(--line-strong);border-radius:7px;padding:1px;cursor:pointer;margin-top:14px">
+                  </div>
+                  <div class="form-field">
+                    <label>Try-On Eyewear</label>
+                    <select id="adf-acc">
+                      <option value="none">None</option>
+                      <option value="classic">Classic Black Frames</option>
+                      <option value="round">Vintage Round Gold</option>
+                      <option value="sunglasses">Studio Sunglasses</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rbg-section-box">
+                <div class="rbg-section-title">Face Target Alignment</div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);cursor:pointer;margin-bottom:8px">
+                  <input type="checkbox" id="adf-show-guide"> Show Face Target Guide on Canvas
+                </label>
+                <div class="form-field"><label>Face Area Size <span id="adf-fr-v" class="mono-num">100%</span></label><input type="range" id="adf-fr" min="55" max="165" value="100"></div>
+                <button type="button" class="panel-btn" id="adf-reset-face" style="width:100%;margin-top:8px">Reset All Face Sliders</button>
+              </div>
+            </div>
+
+            <!-- TAB 4: STUDIO BACKGROUND & FULL-RES EXPORT -->
+            <div id="adf-pane-studio" style="display:none;flex-direction:column;gap:12px">
+              <div class="rbg-section-box">
+                <div class="rbg-section-title">Studio Background</div>
+                <div class="rbg-tool-tabs" id="adf-bg-tabs">
+                  <button type="button" class="rbg-tab active" data-bg="original">Original</button>
+                  <button type="button" class="rbg-tab" data-bg="bokeh">Bokeh</button>
+                  <button type="button" class="rbg-tab" data-bg="solid">Solid</button>
+                  <button type="button" class="rbg-tab" data-bg="gradient">Gradient</button>
+                </div>
+                <div id="adf-bg-bokeh" style="display:none;margin-top:10px">
+                  <div class="form-field"><label>Portrait Bokeh Blur <span id="adf-bk-v" class="mono-num">14px</span></label><input type="range" id="adf-bk" min="2" max="36" value="14"></div>
+                </div>
+                <div id="adf-bg-solid" style="display:none;margin-top:10px">
+                  <div class="rbg-swatches">
+                    <button type="button" class="rbg-swatch active" data-col="#f1f5f9" style="background:#f1f5f9" title="Studio Light"></button>
+                    <button type="button" class="rbg-swatch" data-col="#ffffff" style="background:#ffffff" title="Passport White"></button>
+                    <button type="button" class="rbg-swatch" data-col="#0f172a" style="background:#0f172a" title="Obsidian"></button>
+                    <button type="button" class="rbg-swatch" data-col="#1d4ed8" style="background:#1d4ed8" title="Visa Blue"></button>
+                    <button type="button" class="rbg-swatch" data-col="#fef3c7" style="background:#fef3c7" title="Warm Cream"></button>
+                    <input type="color" id="adf-bg-col" value="#f1f5f9" style="width:28px;height:28px;border:1px solid var(--line-strong);border-radius:7px;padding:1px;cursor:pointer">
+                  </div>
+                </div>
+                <div id="adf-bg-grad" style="display:none;margin-top:10px">
+                  <div class="rbg-swatches">
+                    <button type="button" class="rbg-swatch active" data-g1="#1e3a8a" data-g2="#0f172a" style="background:linear-gradient(135deg,#1e3a8a,#0f172a)" title="Executive Night"></button>
+                    <button type="button" class="rbg-swatch" data-g1="#f8fafc" data-g2="#cbd5e1" style="background:linear-gradient(135deg,#f8fafc,#cbd5e1)" title="Soft Studio"></button>
+                    <button type="button" class="rbg-swatch" data-g1="#f59e0b" data-g2="#ec4899" style="background:linear-gradient(135deg,#f59e0b,#ec4899)" title="Golden Hour"></button>
+                    <button type="button" class="rbg-swatch" data-g1="#065f46" data-g2="#0f172a" style="background:linear-gradient(135deg,#065f46,#0f172a)" title="Emerald Studio"></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="rbg-section-box">
+                <div class="rbg-section-title">Full-Resolution Export</div>
+                <div class="form-field" style="margin-bottom:8px">
+                  <label>Portrait Framing</label>
+                  <select id="adf-aspect">
+                    <option value="original">Keep Original Framing</option>
+                    <option value="1:1">1:1 Square Profile / LinkedIn</option>
+                    <option value="4:5">4:5 Instagram Portrait</option>
+                    <option value="3:4">3:4 Passport / ID Card</option>
+                  </select>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                  <select id="adf-exp-fmt" style="flex:1;min-width:110px">
+                    <option value="image/png">PNG (Lossless)</option>
+                    <option value="image/jpeg">JPG (High Quality)</option>
+                    <option value="image/webp">WebP (Compact)</option>
+                  </select>
+                  <button type="button" class="panel-btn primary" id="adf-export-btn">Download Full Res</button>
+                </div>
+                <div id="adf-exp-meta" class="mono-num" style="font-size:11.5px;color:var(--text-muted);margin-top:6px">Upload a portrait to begin</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT INTERACTIVE HIGH-DPI STUDIO STAGE -->
+        <div class="panel rbg-stage-panel">
+          <div class="panel-head" style="flex-wrap:wrap;gap:8px">
+            <span id="adf-stage-title">AI Dress &amp; Face Studio Preview</span>
+            <div class="panel-actions" style="flex-wrap:wrap">
+              <div class="rbg-tool-tabs" id="adf-canvas-modes" style="gap:4px">
+                <button type="button" class="panel-btn primary" data-cmode="move_dress" title="Drag dress onto shoulders">Move Dress</button>
+                <button type="button" class="panel-btn" data-cmode="compare" title="Drag before/after split">Split</button>
+                <button type="button" class="panel-btn" data-cmode="face_box" title="Drag face retouch center">Face Box</button>
+                <button type="button" class="panel-btn" data-cmode="erase_dress" title="Erase dress edges">Erase Dress</button>
+                <button type="button" class="panel-btn" data-cmode="restore_dress" title="Restore dress pixels">Restore</button>
+              </div>
+              <button type="button" class="panel-btn" id="adf-peek">Hold Original</button>
+              <button type="button" class="panel-btn" id="adf-zoom-out">−</button>
+              <span id="adf-zoom-lbl" class="mono-num" style="font-size:11.5px;min-width:38px;text-align:center">100%</span>
+              <button type="button" class="panel-btn" id="adf-zoom-in">+</button>
+              <button type="button" class="panel-btn" id="adf-zoom-fit">Fit</button>
+            </div>
+          </div>
+
+          <div class="rbg-viewport checker-dark" id="adf-viewport">
+            <canvas id="adf-view-cv" class="rbg-view-cv"></canvas>
+            <div id="adf-split-handle" class="rbg-split-handle" style="display:none">
+              <div class="rbg-split-knob">⇆</div>
+            </div>
+            <div id="adf-empty" class="rbg-empty-state">
+              <div style="font-size:28px;margin-bottom:6px">❖</div>
+              <b>Upload a person photo &amp; optional dress photo</b>
+              <small>Drag outfits directly onto the portrait, retouch skin/eyes/lips, or click Gemini AI Auto-Style.</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const viewport = $("#adf-viewport");
+  const viewCv = $("#adf-view-cv");
+  const vctx = viewCv.getContext("2d");
+  const splitHandle = $("#adf-split-handle");
+
+  function setProgress(visible, label = "", pct = 0) {
+    const wrap = $("#adf-progress-wrap");
+    if (!wrap) return;
+    wrap.style.display = visible ? "flex" : "none";
+    if (visible) {
+      $("#adf-progress-lbl").textContent = label;
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      $("#adf-progress-pct").textContent = `${clamped}%`;
+      $("#adf-progress-fill").style.width = `${clamped}%`;
+    }
+  }
+
+  function pushGarmentUndo() {
+    if (!garmentMask) return;
+    const snap = document.createElement("canvas");
+    snap.width = garmentMask.width; snap.height = garmentMask.height;
+    snap.getContext("2d").drawImage(garmentMask, 0, 0);
+    garmentUndo.push(snap);
+    if (garmentUndo.length > 20) garmentUndo.shift();
+    garmentRedo.length = 0;
+  }
+
+  function syncFaceSliderDom() {
+    $("#adf-sm").value = Math.round(faceCfg.skinSmooth); $("#adf-sm-v").textContent = Math.round(faceCfg.skinSmooth);
+    $("#adf-fg").value = Math.round(faceCfg.faceGlow); $("#adf-fg-v").textContent = Math.round(faceCfg.faceGlow);
+    $("#adf-ue").value = Math.round(faceCfg.underEyeLift); $("#adf-ue-v").textContent = Math.round(faceCfg.underEyeLift);
+    $("#adf-sw").value = Math.round(faceCfg.skinWarmth); $("#adf-sw-v").textContent = `${faceCfg.skinWarmth > 0 ? "+" : ""}${Math.round(faceCfg.skinWarmth)}`;
+    $("#adf-cb").value = Math.round(faceCfg.cheekBlush); $("#adf-cb-v").textContent = Math.round(faceCfg.cheekBlush);
+    $("#adf-ec").value = Math.round(faceCfg.eyeClarity); $("#adf-ec-v").textContent = Math.round(faceCfg.eyeClarity);
+    $("#adf-sl").value = Math.round(faceCfg.studioLight); $("#adf-sl-v").textContent = Math.round(faceCfg.studioLight);
+    $("#adf-gc").value = Math.round(faceCfg.globalContrast); $("#adf-gc-v").textContent = `${faceCfg.globalContrast > 0 ? "+" : ""}${Math.round(faceCfg.globalContrast)}`;
+    $("#adf-lt").value = Math.round(faceCfg.lipTintStrength); $("#adf-lt-v").textContent = `${Math.round(faceCfg.lipTintStrength)}%`;
+    $("#adf-lm").value = Math.round(dressLightingMatch); $("#adf-lm-v").textContent = `${Math.round(dressLightingMatch)}%`;
+    $("#adf-bk").value = Math.round(bokehBlurPx); $("#adf-bk-v").textContent = `${Math.round(bokehBlurPx)}px`;
+  }
+
+  function autoFitDressToPerson() {
+    if (!personProfile) return;
+    dressTf.x = personProfile.faceBox.cx;
+    dressTf.scaleX = Math.max(0.42, Math.min(1.15, personProfile.shoulderWidth * 1.18));
+    dressTf.scaleY = 1.0;
+    dressTf.rotation = 0;
+    const aspect = garmentSource ? (garmentSource.height / Math.max(1, garmentSource.width)) : 1.08;
+    const estH = dressTf.scaleX * aspect * ((personOrigCanvas?.width || 1) / Math.max(1, personOrigCanvas?.height || 1));
+    dressTf.y = Math.min(0.86, Math.max(0.45, personProfile.neckY + estH * 0.42));
+    headBlendY = Math.min(0.76, Math.max(0.22, personProfile.neckY + 0.02));
+    $("#adf-sx").value = Math.round(dressTf.scaleX * 100); $("#adf-sx-v").textContent = `${Math.round(dressTf.scaleX * 100)}%`;
+    $("#adf-sy").value = 100; $("#adf-sy-v").textContent = "100%";
+    $("#adf-rot").value = 0; $("#adf-rot-v").textContent = "0°";
+    $("#adf-hb").value = Math.round(headBlendY * 100); $("#adf-hb-v").textContent = `${Math.round(headBlendY * 100)}%`;
+  }
+
+  function getDrawRect(vw, vh) {
+    const pad = 18;
+    const availW = Math.max(40, vw - pad * 2);
+    const availH = Math.max(40, vh - pad * 2);
+    const iw = personOrigCanvas.width;
+    const ih = personOrigCanvas.height;
+    const fitScale = Math.min(availW / iw, availH / ih);
+    const drawW = iw * fitScale * zoom;
+    const drawH = ih * fitScale * zoom;
+    return {
+      x: (vw - drawW) / 2 + panX,
+      y: (vh - drawH) / 2 + panY,
+      w: drawW,
+      h: drawH,
+      scale: fitScale * zoom
+    };
+  }
+
+  function renderViewport() {
+    if (!viewport || !viewCv || !vctx) return;
+    const rect = viewport.getBoundingClientRect();
+    const vw = Math.max(200, Math.floor(rect.width));
+    const vh = Math.max(260, Math.floor(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    if (viewCv.width !== Math.floor(vw * dpr) || viewCv.height !== Math.floor(vh * dpr)) {
+      viewCv.width = Math.floor(vw * dpr);
+      viewCv.height = Math.floor(vh * dpr);
+    }
+    vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    vctx.clearRect(0, 0, vw, vh);
+
+    if (!personPreviewCanvas || !Studio) {
+      $("#adf-empty").style.display = "flex";
+      splitHandle.style.display = "none";
+      return;
+    }
+    $("#adf-empty").style.display = "none";
+
+    // Rebuild cached preview layers only when dirty
+    if (retouchDirty) {
+      Studio.renderFaceRetouchCanvas(personPreviewCanvas, previewRetouchedCv, { ...faceCfg, faceBox });
+      retouchDirty = false;
+    }
+    if (garmentDirty) {
+      previewRelitGarmentCv = (garmentSource && garmentMask)
+        ? Studio.buildRelitGarmentCanvas(garmentSource, garmentMask, personProfile, dressLightingMatch / 100)
+        : null;
+      garmentDirty = false;
+    }
+
+    Studio.composePortraitMaster(previewMasterCv, {
+      retouchedPerson: previewRetouchedCv,
+      personMask: personMaskCanvas,
+      relitGarment: previewRelitGarmentCv,
+      dressTransform: dressTf,
+      keepHeadAbove,
+      headBlendY,
+      faceBox,
+      bgMode,
+      bgSolidColor,
+      bgGradStops,
+      bokehBlurPx,
+      accessory: faceCfg.accessory
+    });
+
+    const dr = getDrawRect(vw, vh);
+
+    if (isHoldingPeek) {
+      vctx.drawImage(personPreviewCanvas, dr.x, dr.y, dr.w, dr.h);
+      splitHandle.style.display = "none";
+    } else if (canvasMode === "compare") {
+      const splitX = dr.x + dr.w * splitRatio;
+      vctx.save();
+      vctx.beginPath(); vctx.rect(splitX, 0, vw - splitX, vh); vctx.clip();
+      vctx.drawImage(previewMasterCv, dr.x, dr.y, dr.w, dr.h);
+      vctx.restore();
+
+      vctx.save();
+      vctx.beginPath(); vctx.rect(0, 0, splitX, vh); vctx.clip();
+      vctx.drawImage(personPreviewCanvas, dr.x, dr.y, dr.w, dr.h);
+      vctx.restore();
+
+      vctx.font = "600 11px sans-serif";
+      if (splitRatio > 0.14) {
+        vctx.fillStyle = "rgba(15,23,42,0.75)";
+        vctx.fillRect(dr.x + 10, dr.y + 10, 62, 22);
+        vctx.fillStyle = "#fff"; vctx.fillText("ORIGINAL", dr.x + 16, dr.y + 25);
+      }
+      if (splitRatio < 0.86) {
+        vctx.fillStyle = "rgba(37,99,235,0.88)";
+        vctx.fillRect(dr.x + dr.w - 64, dr.y + 10, 54, 22);
+        vctx.fillStyle = "#fff"; vctx.fillText("EDITED", dr.x + dr.w - 57, dr.y + 25);
+      }
+      splitHandle.style.display = "flex";
+      splitHandle.style.left = `${Math.max(8, Math.min(vw - 8, splitX))}px`;
+    } else {
+      vctx.drawImage(previewMasterCv, dr.x, dr.y, dr.w, dr.h);
+      splitHandle.style.display = "none";
+    }
+
+    // Face Target Guide Overlay (when enabled or in face_box drag mode)
+    if ((showFaceGuide || canvasMode === "face_box") && !isHoldingPeek) {
+      vctx.save();
+      vctx.strokeStyle = "rgba(56, 189, 248, 0.92)";
+      vctx.lineWidth = 2;
+      vctx.setLineDash([6, 4]);
+      vctx.beginPath();
+      vctx.ellipse(
+        dr.x + faceBox.cx * dr.w,
+        dr.y + faceBox.cy * dr.h,
+        faceBox.rx * dr.w,
+        faceBox.ry * dr.h,
+        0, 0, Math.PI * 2
+      );
+      vctx.stroke();
+      vctx.setLineDash([]);
+      vctx.fillStyle = "rgba(56, 189, 248, 0.92)";
+      vctx.font = "600 11px sans-serif";
+      vctx.fillText("FACE ZONE (DRAG)", dr.x + faceBox.cx * dr.w - 50, dr.y + (faceBox.cy - faceBox.ry) * dr.h - 8);
+      vctx.restore();
+    }
+
+    // Live Brush Ring when Erase/Restore Dress mode is active
+    if ((canvasMode === "erase_dress" || canvasMode === "restore_dress") && hoverPt && !isHoldingPeek) {
+      const r = Math.max(3, brushSize / 2);
+      vctx.save();
+      vctx.beginPath();
+      vctx.arc(hoverPt.sx, hoverPt.sy, r, 0, Math.PI * 2);
+      vctx.fillStyle = canvasMode === "erase_dress" ? "rgba(239, 68, 68, 0.16)" : "rgba(16, 185, 129, 0.18)";
+      vctx.fill();
+      vctx.lineWidth = 1.6;
+      vctx.strokeStyle = canvasMode === "erase_dress" ? "rgba(239, 68, 68, 0.92)" : "rgba(16, 185, 129, 0.92)";
+      vctx.stroke();
+      vctx.restore();
+    }
+
+    $("#adf-zoom-lbl").textContent = `${Math.round(zoom * 100)}%`;
+    $("#adf-stage-title").textContent = `${personName} (${personOrigCanvas.width}×${personOrigCanvas.height}px) · Outfit: ${garmentLabel}`;
+    $("#adf-exp-meta").textContent = `Full res: ${personOrigCanvas.width}×${personOrigCanvas.height}px · Dress: ${garmentLabel}`;
+  }
+
+  /* Map canvas pointer coordinates to garment local pixel coordinates (handles translate, rotate, scale!) */
+  function viewportPointToGarmentCoords(sx, sy, dr) {
+    if (!garmentSource) return null;
+    const w = dr.w, h = dr.h;
+    const cx = dr.x + w * dressTf.x;
+    const cy = dr.y + h * dressTf.y;
+    const drawW = w * dressTf.scaleX;
+    const aspect = garmentSource.height / Math.max(1, garmentSource.width);
+    const drawH = drawW * aspect * dressTf.scaleY;
+
+    const dx = sx - cx;
+    const dy = sy - cy;
+    const rad = -(dressTf.rotation * Math.PI) / 180;
+    const rx = dx * Math.cos(rad) - dy * Math.sin(rad);
+    const ry = dx * Math.sin(rad) + dy * Math.cos(rad);
+    const gx = ((rx + drawW / 2) / Math.max(1, drawW)) * garmentSource.width;
+    const gy = ((ry + drawH / 2) / Math.max(1, drawH)) * garmentSource.height;
+    const brushScale = garmentSource.width / Math.max(1, drawW);
+    return { gx, gy, brushScale };
+  }
+
+  function applyGarmentBrush(ptA, ptB) {
+    if (!garmentMask || !ptA || !ptB) return;
+    const mctx = garmentMask.getContext("2d");
+    const radius = Math.max(2, (brushSize / 2) * ptA.brushScale);
+    const steps = Math.max(1, Math.ceil(Math.hypot(ptB.gx - ptA.gx, ptB.gy - ptA.gy) / Math.max(2, radius * 0.35)));
+    mctx.save();
+    mctx.globalCompositeOperation = canvasMode === "erase_dress" ? "destination-out" : "source-over";
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = ptA.gx + (ptB.gx - ptA.gx) * t;
+      const y = ptA.gy + (ptB.gy - ptA.gy) * t;
+      const grad = mctx.createRadialGradient(x, y, radius * (1 - brushSoftness), x, y, radius);
+      grad.addColorStop(0, "rgba(255,255,255,1)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      mctx.fillStyle = grad;
+      mctx.beginPath();
+      mctx.arc(x, y, radius, 0, Math.PI * 2);
+      mctx.fill();
+    }
+    mctx.restore();
+    markGarmentDirty();
+  }
+
+  /* Load Target Person Photo + Auto-Detect Face & Background Mask */
+  async function loadPersonPhoto(file) {
+    if (!file || !Studio) return;
+    const mySeq = ++runSeq;
+    try {
+      setProgress(true, "Loading person photo & detecting face zone...", 18);
+      const loaded = await loadImageFromFile(file);
+      const norm = (BgEng && BgEng.createNormalizedSourceCanvas)
+        ? BgEng.createNormalizedSourceCanvas(loaded.img, 3840)
+        : { canvas: (() => { const c = document.createElement("canvas"); c.width = loaded.img.naturalWidth; c.height = loaded.img.naturalHeight; c.getContext("2d").drawImage(loaded.img, 0, 0); return c; })() };
+
+      personName = file.name || "portrait.png";
+      personOrigCanvas = norm.canvas;
+
+      // Fast preview canvas (max 1080px for instantaneous real-time face DSP)
+      const pScale = Math.min(1, 1080 / Math.max(personOrigCanvas.width, personOrigCanvas.height));
+      personPreviewCanvas = document.createElement("canvas");
+      personPreviewCanvas.width = Math.max(1, Math.round(personOrigCanvas.width * pScale));
+      personPreviewCanvas.height = Math.max(1, Math.round(personOrigCanvas.height * pScale));
+      personPreviewCanvas.getContext("2d").drawImage(personOrigCanvas, 0, 0, personPreviewCanvas.width, personPreviewCanvas.height);
+
+      personProfile = Studio.detectFaceAndSkinProfile(personPreviewCanvas);
+      faceBox = { ...personProfile.faceBox };
+      personMaskCanvas = null;
+      zoom = 1; panX = 0; panY = 0;
+      if (garmentSource) autoFitDressToPerson();
+      markRetouchDirty();
+      markGarmentDirty();
+      renderViewport();
+
+      // Run background segmentation for collar preservation & portrait bokeh
+      if (BgEng && typeof BgEng.segmentSubject === "function") {
+        $("#adf-badge").textContent = "Mapping Portrait...";
+        const seg = await BgEng.segmentSubject(personPreviewCanvas, {
+          mode: "ai_fast",
+          tolerance: 28,
+          feather: 10,
+          onProgress: (lbl, pct) => { if (mySeq === runSeq) setProgress(true, lbl, pct); }
+        });
+        if (mySeq !== runSeq || !document.getElementById("adf-viewport")) return;
+        personMaskCanvas = seg.maskCanvas;
+      }
+
+      setProgress(false);
+      $("#adf-badge").textContent = "Portrait Ready";
+      renderViewport();
+      showToast("Portrait loaded & face region calibrated ✓");
+    } catch {
+      setProgress(false);
+      showToast("Could not load portrait photo — try PNG, JPG, or WebP");
+    }
+  }
+
+  /* Extract Dress / Outfit from Reference Photo (standalone garment OR another person wearing it!) */
+  async function extractReferenceDress(fileOrCanvas) {
+    if (!Studio) return;
+    const mySeq = ++runSeq;
+    try {
+      setProgress(true, "Extracting outfit from reference photo...", 14);
+      $("#adf-badge").textContent = "Extracting Dress...";
+      if (fileOrCanvas instanceof HTMLCanvasElement) {
+        refOrigCanvas = fileOrCanvas;
+      } else {
+        const loaded = await loadImageFromFile(fileOrCanvas);
+        const norm = (BgEng && BgEng.createNormalizedSourceCanvas)
+          ? BgEng.createNormalizedSourceCanvas(loaded.img, 2400)
+          : { canvas: (() => { const c = document.createElement("canvas"); c.width = loaded.img.naturalWidth; c.height = loaded.img.naturalHeight; c.getContext("2d").drawImage(loaded.img, 0, 0); return c; })() };
+        refOrigCanvas = norm.canvas;
+      }
+
+      const extracted = await Studio.extractGarmentLayer(refOrigCanvas, {
+        removeRefHead,
+        neckCutPct,
+        neckCurve,
+        onProgress: (lbl, pct) => { if (mySeq === runSeq) setProgress(true, lbl, pct); }
+      });
+      if (mySeq !== runSeq || !document.getElementById("adf-viewport")) return;
+
+      garmentSource = extracted.sourceCanvas;
+      garmentMask = extracted.maskCanvas;
+      garmentUndo = []; garmentRedo = [];
+      garmentLabel = "Custom Reference Dress";
+      autoFitDressToPerson();
+      markGarmentDirty();
+      setProgress(false);
+      $("#adf-badge").textContent = "Dress Fitted";
+      renderViewport();
+      showToast("Outfit extracted & fitted — drag on canvas to fine-tune ✓");
+    } catch {
+      setProgress(false);
+      showToast("Could not extract reference dress — try a clearer photo");
+    }
+  }
+
+  /* Helper: Downscale canvas to lightweight JPEG blob for fast Gemini Vision analysis */
+  async function canvasToCompactJpeg(cv, maxDim = 720) {
+    const sc = Math.min(1, maxDim / Math.max(cv.width, cv.height));
+    const tmp = document.createElement("canvas");
+    tmp.width = Math.max(1, Math.round(cv.width * sc));
+    tmp.height = Math.max(1, Math.round(cv.height * sc));
+    const tctx = tmp.getContext("2d");
+    tctx.fillStyle = "#ffffff";
+    tctx.fillRect(0, 0, tmp.width, tmp.height);
+    tctx.drawImage(cv, 0, 0, tmp.width, tmp.height);
+    return canvasToBlob(tmp, "image/jpeg", 0.84);
+  }
+
+  function applyAdvisorSettings(s) {
+    if (!s || typeof s !== "object") return;
+    if (Number.isFinite(s.skinSmooth)) faceCfg.skinSmooth = Math.max(0, Math.min(85, s.skinSmooth));
+    if (Number.isFinite(s.faceGlow)) faceCfg.faceGlow = Math.max(0, Math.min(75, s.faceGlow));
+    if (Number.isFinite(s.underEyeLift)) faceCfg.underEyeLift = Math.max(0, Math.min(70, s.underEyeLift));
+    if (Number.isFinite(s.skinWarmth)) faceCfg.skinWarmth = Math.max(-30, Math.min(30, s.skinWarmth));
+    if (Number.isFinite(s.eyeClarity)) faceCfg.eyeClarity = Math.max(0, Math.min(80, s.eyeClarity));
+    if (Number.isFinite(s.cheekBlush)) faceCfg.cheekBlush = Math.max(0, Math.min(60, s.cheekBlush));
+    if (Number.isFinite(s.studioLight)) faceCfg.studioLight = Math.max(0, Math.min(75, s.studioLight));
+    if (Number.isFinite(s.dressLightingMatch)) dressLightingMatch = Math.max(0, Math.min(100, s.dressLightingMatch));
+    if (Number.isFinite(s.bokehBlur)) bokehBlurPx = Math.max(4, Math.min(34, s.bokehBlur));
+    if (typeof s.studioBgHex === "string" && /^#[0-9a-f]{6}$/i.test(s.studioBgHex)) {
+      bgSolidColor = s.studioBgHex;
+      $("#adf-bg-col").value = bgSolidColor;
+    }
+    syncFaceSliderDom();
+    markRetouchDirty();
+    markGarmentDirty();
+    renderViewport();
+  }
+
+  // Wire Tab Switching
+  $("#adf-main-tabs").querySelectorAll(".rbg-tab").forEach((btn) => {
+    btn.onclick = () => {
+      activeTab = btn.dataset.tab;
+      $("#adf-main-tabs").querySelectorAll(".rbg-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      ["photos", "dress", "face", "studio"].forEach((t) => {
+        $("#adf-pane-" + t).style.display = t === activeTab ? "flex" : "none";
+      });
+    };
+  });
+
+  // Wire Canvas Interaction Modes
+  $("#adf-canvas-modes").querySelectorAll("[data-cmode]").forEach((btn) => {
+    btn.onclick = () => {
+      canvasMode = btn.dataset.cmode;
+      $("#adf-canvas-modes").querySelectorAll("[data-cmode]").forEach((b) => b.classList.toggle("primary", b === btn));
+      viewCv.style.cursor = canvasMode === "compare" ? "ew-resize"
+        : (canvasMode === "erase_dress" || canvasMode === "restore_dress") ? "none"
+        : "move";
+      renderViewport();
+    };
+  });
+
+  // Drop Zones & Sample Portrait + Studio Outfit Presets
+  bindImageDropZone($("#adf-person-drop"), $("#adf-person-inp"), loadPersonPhoto, false);
+  bindImageDropZone($("#adf-ref-drop"), $("#adf-ref-inp"), extractReferenceDress, false);
+
+  $("#adf-sample-person").onclick = async () => {
+    try {
+      const dataUrl = createBuiltInSampleDataUrl("portrait");
+      const blob = await fetch(dataUrl).then((r) => r.blob());
+      await loadPersonPhoto(new File([blob], "studio-portrait.png", { type: "image/png" }));
+    } catch { showToast("Could not load sample portrait"); }
+  };
+
+  $("#adf-presets").querySelectorAll(".rbg-sample-btn").forEach((btn) => {
+    btn.onclick = () => {
+      if (!Studio) return;
+      const preset = Studio.createBuiltInGarmentCanvas(btn.dataset.preset);
+      refOrigCanvas = null;
+      garmentSource = preset.sourceCanvas;
+      garmentMask = preset.maskCanvas;
+      garmentUndo = []; garmentRedo = [];
+      garmentLabel = btn.textContent.trim();
+      autoFitDressToPerson();
+      markGarmentDirty();
+      renderViewport();
+      showToast(`Applied ${garmentLabel} — drag on canvas to adjust fit ✓`);
+    };
+  });
+
+  $("#adf-clear-dress").onclick = () => {
+    garmentSource = null; garmentMask = null; refOrigCanvas = null; garmentLabel = "None";
+    markGarmentDirty(); renderViewport();
+    showToast("Dress layer removed — Face Edit mode active");
+  };
+
+  // Gemini AI Vision Auto-Stylist (Server-Side Free-Tier gemini-4-hydrogen)
+  $("#adf-gemini-btn").onclick = async () => {
+    if (!personPreviewCanvas) { showToast("Upload or load a portrait photo first"); return; }
+    const card = $("#adf-ai-card");
+    const btn = $("#adf-gemini-btn");
+    btn.disabled = true;
+    card.style.display = "block";
+    card.innerHTML = `<span style="color:var(--text-muted)">Gemini Vision is analyzing lighting, skin tone, and outfit harmony...</span>`;
+
+    try {
+      const fd = new FormData();
+      const personBlob = await canvasToCompactJpeg(personPreviewCanvas, 720);
+      fd.append("person", personBlob, "person.jpg");
+      if (garmentSource) {
+        const gBlob = await canvasToCompactJpeg(garmentSource, 512);
+        fd.append("garment", gBlob, "garment.jpg");
+      }
+      fd.append("goal", ($("#adf-goal").value || "").trim());
+
+      const resp = await fetch("/api/ai-portrait-advisor", { method: "POST", body: fd });
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error || `Gemini Vision error (${resp.status})`);
+      }
+
+      const adv = data.advisor || {};
+      applyAdvisorSettings(adv.recommended_settings);
+      const score = Number.isFinite(adv.lighting_match_score) ? `${Math.round(adv.lighting_match_score)}/100` : "Calibrated";
+      card.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <strong style="color:var(--accent)">Gemini Vision Auto-Style Applied</strong>
+          <span class="mono-num" style="font-size:11px">Lighting Match: ${escapeHtml(score)}</span>
+        </div>
+        <div style="color:var(--text);margin-bottom:4px">${escapeHtml(adv.style_summary || "Balanced portrait retouch and outfit lighting applied.")}</div>
+        <div style="color:var(--text-muted);font-size:11.5px">${escapeHtml(adv.color_harmony_note || "")}</div>
+      `;
+      showToast("Gemini AI Vision settings applied ✓");
+    } catch (err) {
+      card.innerHTML = `<div style="color:#ef4444;font-weight:600;margin-bottom:4px">Gemini Vision Unavailable</div><div style="color:var(--text-muted)">${escapeHtml(err?.message || "Could not reach /api/ai-portrait-advisor.")} Use <b>Local Auto</b> for instant offline calibration.</div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  $("#adf-local-tune").onclick = () => {
+    if (!personProfile || !Studio) { showToast("Load a portrait photo first"); return; }
+    const rec = Studio.computeLocalAutoCalibrate(personProfile);
+    applyAdvisorSettings(rec);
+    const card = $("#adf-ai-card");
+    card.style.display = "block";
+    card.innerHTML = `<strong style="color:var(--text)">Local Histogram Auto-Calibration Applied</strong><div style="color:var(--text-muted);margin-top:2px">Balanced skin smoothness, face glow, warmth, and ambient dress exposure offline.</div>`;
+    showToast("Local auto-calibration applied ✓");
+  };
+
+  // Dress Controls
+  $("#adf-strip-head").onchange = (e) => { removeRefHead = e.target.checked; };
+  $("#adf-nc").oninput = (e) => { neckCutPct = Number(e.target.value); $("#adf-nc-v").textContent = `${neckCutPct}%`; };
+  $("#adf-nv").oninput = (e) => { neckCurve = Number(e.target.value); $("#adf-nv-v").textContent = `${neckCurve}%`; };
+  $("#adf-reextract").onclick = () => {
+    if (!refOrigCanvas) { showToast("Upload a custom reference dress photo first"); return; }
+    extractReferenceDress(refOrigCanvas);
+  };
+  $("#adf-sx").oninput = (e) => { dressTf.scaleX = Number(e.target.value) / 100; $("#adf-sx-v").textContent = `${e.target.value}%`; renderViewport(); };
+  $("#adf-sy").oninput = (e) => { dressTf.scaleY = Number(e.target.value) / 100; $("#adf-sy-v").textContent = `${e.target.value}%`; renderViewport(); };
+  $("#adf-rot").oninput = (e) => { dressTf.rotation = Number(e.target.value); $("#adf-rot-v").textContent = `${e.target.value}°`; renderViewport(); };
+  $("#adf-op").oninput = (e) => { dressTf.opacity = Number(e.target.value) / 100; $("#adf-op-v").textContent = `${e.target.value}%`; renderViewport(); };
+  let lmTimer = null;
+  $("#adf-lm").oninput = (e) => {
+    dressLightingMatch = Number(e.target.value);
+    $("#adf-lm-v").textContent = `${dressLightingMatch}%`;
+    markGarmentDirty();
+    clearTimeout(lmTimer);
+    lmTimer = setTimeout(() => renderViewport(), 25);
+  };
+  $("#adf-keep-head").onchange = (e) => { keepHeadAbove = e.target.checked; renderViewport(); };
+  $("#adf-hb").oninput = (e) => { headBlendY = Number(e.target.value) / 100; $("#adf-hb-v").textContent = `${e.target.value}%`; renderViewport(); };
+  $("#adf-bs").oninput = (e) => { brushSize = Number(e.target.value); $("#adf-bs-v").textContent = `${brushSize}px`; renderViewport(); };
+  $("#adf-undo-dress").onclick = () => {
+    if (!garmentUndo.length || !garmentMask) { showToast("Nothing to undo"); return; }
+    const cur = document.createElement("canvas");
+    cur.width = garmentMask.width; cur.height = garmentMask.height;
+    cur.getContext("2d").drawImage(garmentMask, 0, 0);
+    garmentRedo.push(cur);
+    garmentMask = garmentUndo.pop();
+    markGarmentDirty(); renderViewport();
+  };
+  $("#adf-redo-dress").onclick = () => {
+    if (!garmentRedo.length || !garmentMask) { showToast("Nothing to redo"); return; }
+    const cur = document.createElement("canvas");
+    cur.width = garmentMask.width; cur.height = garmentMask.height;
+    cur.getContext("2d").drawImage(garmentMask, 0, 0);
+    garmentUndo.push(cur);
+    garmentMask = garmentRedo.pop();
+    markGarmentDirty(); renderViewport();
+  };
+  $("#adf-reset-tf").onclick = () => { autoFitDressToPerson(); renderViewport(); };
+
+  // Face Edit Sliders (debounced 25ms for silky interaction)
+  let faceTimer = null;
+  function scheduleFaceRender() {
+    markRetouchDirty();
+    clearTimeout(faceTimer);
+    faceTimer = setTimeout(() => renderViewport(), 25);
+  }
+  $("#adf-sm").oninput = (e) => { faceCfg.skinSmooth = Number(e.target.value); $("#adf-sm-v").textContent = e.target.value; scheduleFaceRender(); };
+  $("#adf-fg").oninput = (e) => { faceCfg.faceGlow = Number(e.target.value); $("#adf-fg-v").textContent = e.target.value; scheduleFaceRender(); };
+  $("#adf-ue").oninput = (e) => { faceCfg.underEyeLift = Number(e.target.value); $("#adf-ue-v").textContent = e.target.value; scheduleFaceRender(); };
+  $("#adf-sw").oninput = (e) => { faceCfg.skinWarmth = Number(e.target.value); $("#adf-sw-v").textContent = `${faceCfg.skinWarmth > 0 ? "+" : ""}${faceCfg.skinWarmth}`; scheduleFaceRender(); };
+  $("#adf-cb").oninput = (e) => { faceCfg.cheekBlush = Number(e.target.value); $("#adf-cb-v").textContent = e.target.value; scheduleFaceRender(); };
+  $("#adf-ec").oninput = (e) => { faceCfg.eyeClarity = Number(e.target.value); $("#adf-ec-v").textContent = e.target.value; scheduleFaceRender(); };
+  $("#adf-sl").oninput = (e) => { faceCfg.studioLight = Number(e.target.value); $("#adf-sl-v").textContent = e.target.value; scheduleFaceRender(); };
+  $("#adf-gc").oninput = (e) => { faceCfg.globalContrast = Number(e.target.value); $("#adf-gc-v").textContent = `${faceCfg.globalContrast > 0 ? "+" : ""}${faceCfg.globalContrast}`; scheduleFaceRender(); };
+  $("#adf-lt").oninput = (e) => { faceCfg.lipTintStrength = Number(e.target.value); $("#adf-lt-v").textContent = `${e.target.value}%`; scheduleFaceRender(); };
+  $("#adf-lt-col").oninput = (e) => { faceCfg.lipTintColor = e.target.value; scheduleFaceRender(); };
+  $("#adf-acc").onchange = (e) => { faceCfg.accessory = e.target.value; renderViewport(); };
+  $("#adf-show-guide").onchange = (e) => { showFaceGuide = e.target.checked; renderViewport(); };
+  $("#adf-fr").oninput = (e) => {
+    const mult = Number(e.target.value) / 100;
+    $("#adf-fr-v").textContent = `${e.target.value}%`;
+    if (personProfile) {
+      faceBox.rx = Math.max(0.06, Math.min(0.42, personProfile.faceBox.rx * mult));
+      faceBox.ry = Math.max(0.07, Math.min(0.45, personProfile.faceBox.ry * mult));
+      scheduleFaceRender();
+    }
+  };
+  $("#adf-reset-face").onclick = () => {
+    Object.assign(faceCfg, { skinSmooth: 0, faceGlow: 0, underEyeLift: 0, skinWarmth: 0, cheekBlush: 0, eyeClarity: 0, lipTintStrength: 0, studioLight: 0, globalContrast: 0, accessory: "none" });
+    $("#adf-acc").value = "none";
+    syncFaceSliderDom();
+    scheduleFaceRender();
+  };
+
+  // Studio Background Tabs
+  $("#adf-bg-tabs").querySelectorAll(".rbg-tab").forEach((btn) => {
+    btn.onclick = () => {
+      bgMode = btn.dataset.bg;
+      $("#adf-bg-tabs").querySelectorAll(".rbg-tab").forEach((b) => b.classList.toggle("active", b === btn));
+      $("#adf-bg-bokeh").style.display = bgMode === "bokeh" ? "block" : "none";
+      $("#adf-bg-solid").style.display = bgMode === "solid" ? "block" : "none";
+      $("#adf-bg-grad").style.display = bgMode === "gradient" ? "block" : "none";
+      renderViewport();
+    };
+  });
+  $("#adf-bk").oninput = (e) => { bokehBlurPx = Number(e.target.value); $("#adf-bk-v").textContent = `${bokehBlurPx}px`; renderViewport(); };
+  $("#adf-bg-solid").querySelectorAll(".rbg-swatch").forEach((sw) => {
+    sw.onclick = () => {
+      bgSolidColor = sw.dataset.col;
+      $("#adf-bg-col").value = bgSolidColor;
+      $("#adf-bg-solid").querySelectorAll(".rbg-swatch").forEach((s) => s.classList.toggle("active", s === sw));
+      renderViewport();
+    };
+  });
+  $("#adf-bg-col").oninput = (e) => { bgSolidColor = e.target.value; renderViewport(); };
+  $("#adf-bg-grad").querySelectorAll(".rbg-swatch").forEach((sw) => {
+    sw.onclick = () => {
+      bgGradStops = [sw.dataset.g1, sw.dataset.g2];
+      $("#adf-bg-grad").querySelectorAll(".rbg-swatch").forEach((s) => s.classList.toggle("active", s === sw));
+      renderViewport();
+    };
+  });
+  $("#adf-aspect").onchange = (e) => { cropAspect = e.target.value; };
+
+  // Zoom / Hold-to-Peek
+  $("#adf-zoom-in").onclick = () => { zoom = Math.min(5, +(zoom * 1.25).toFixed(2)); renderViewport(); };
+  $("#adf-zoom-out").onclick = () => { zoom = Math.max(0.5, +(zoom / 1.25).toFixed(2)); renderViewport(); };
+  $("#adf-zoom-fit").onclick = () => { zoom = 1; panX = 0; panY = 0; renderViewport(); };
+  const peekBtn = $("#adf-peek");
+  peekBtn.onpointerdown = () => { isHoldingPeek = true; renderViewport(); };
+  const stopPeek = () => { if (isHoldingPeek) { isHoldingPeek = false; renderViewport(); } };
+  peekBtn.onpointerup = stopPeek; peekBtn.onpointerleave = stopPeek; peekBtn.onpointercancel = stopPeek;
+
+  // Clipboard Paste (Ctrl+V) for Person Photo
+  const onPaste = async (e) => {
+    if (!document.getElementById("adf-viewport")) {
+      window.removeEventListener("paste", onPaste);
+      return;
+    }
+    for (const ci of (e.clipboardData?.items || [])) {
+      if (ci.type && ci.type.startsWith("image/")) {
+        const f = ci.getAsFile();
+        if (f) { e.preventDefault(); await loadPersonPhoto(f); break; }
+      }
+    }
+  };
+  window.addEventListener("paste", onPaste);
+
+  // Interactive Canvas Pointer Handling (Move Dress / Split Compare / Face Box / Dress Brush / Pan)
+  viewCv.onpointerdown = (e) => {
+    if (!personOrigCanvas) return;
+    try { viewCv.setPointerCapture(e.pointerId); } catch {}
+    const rect = viewport.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const dr = getDrawRect(rect.width, rect.height);
+    hoverPt = { sx, sy };
+
+    if (e.button === 1 || e.shiftKey) {
+      pointerState = { mode: "pan", startX: e.clientX - panX, startY: e.clientY - panY };
+      return;
+    }
+    if (canvasMode === "compare") {
+      pointerState = { mode: "compare" };
+      splitRatio = Math.max(0, Math.min(1, (sx - dr.x) / dr.w));
+      renderViewport();
+    } else if (canvasMode === "move_dress") {
+      pointerState = { mode: "move_dress", startX: sx, startY: sy, origX: dressTf.x, origY: dressTf.y };
+    } else if (canvasMode === "face_box") {
+      pointerState = { mode: "face_box", startX: sx, startY: sy, origX: faceBox.cx, origY: faceBox.cy };
+    } else if (canvasMode === "erase_dress" || canvasMode === "restore_dress") {
+      if (!garmentSource) { showToast("Select or upload a dress first"); return; }
+      pushGarmentUndo();
+      const gpt = viewportPointToGarmentCoords(sx, sy, dr);
+      pointerState = { mode: "brush", lastPt: gpt };
+      applyGarmentBrush(gpt, gpt);
+      renderViewport();
+    }
+  };
+
+  viewCv.onpointermove = (e) => {
+    if (!personOrigCanvas) return;
+    const rect = viewport.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    const dr = getDrawRect(rect.width, rect.height);
+    hoverPt = { sx, sy };
+
+    if (!pointerState) {
+      if (canvasMode === "erase_dress" || canvasMode === "restore_dress") renderViewport();
+      return;
+    }
+    if (pointerState.mode === "pan") {
+      panX = e.clientX - pointerState.startX;
+      panY = e.clientY - pointerState.startY;
+      renderViewport();
+    } else if (pointerState.mode === "compare") {
+      splitRatio = Math.max(0, Math.min(1, (sx - dr.x) / dr.w));
+      renderViewport();
+    } else if (pointerState.mode === "move_dress") {
+      dressTf.x = Math.max(-0.2, Math.min(1.2, pointerState.origX + (sx - pointerState.startX) / Math.max(1, dr.w)));
+      dressTf.y = Math.max(-0.2, Math.min(1.2, pointerState.origY + (sy - pointerState.startY) / Math.max(1, dr.h)));
+      renderViewport();
+    } else if (pointerState.mode === "face_box") {
+      faceBox.cx = Math.max(0.08, Math.min(0.92, pointerState.origX + (sx - pointerState.startX) / Math.max(1, dr.w)));
+      faceBox.cy = Math.max(0.08, Math.min(0.92, pointerState.origY + (sy - pointerState.startY) / Math.max(1, dr.h)));
+      markRetouchDirty();
+      renderViewport();
+    } else if (pointerState.mode === "brush") {
+      const gpt = viewportPointToGarmentCoords(sx, sy, dr);
+      applyGarmentBrush(pointerState.lastPt, gpt);
+      pointerState.lastPt = gpt;
+      renderViewport();
+    }
+  };
+
+  const endPtr = () => { pointerState = null; };
+  viewCv.onpointerup = endPtr;
+  viewCv.onpointercancel = endPtr;
+  viewCv.onpointerleave = () => { hoverPt = null; pointerState = null; if (canvasMode === "erase_dress" || canvasMode === "restore_dress") renderViewport(); };
+
+  viewport.addEventListener("wheel", (e) => {
+    if (!personOrigCanvas) return;
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    zoom = Math.max(0.5, Math.min(5, +(zoom * factor).toFixed(3)));
+    renderViewport();
+  }, { passive: false });
+
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => renderViewport()).observe(viewport);
+  }
+
+  // Full-Resolution Studio Export (with optional 1:1 / 4:5 / 3:4 portrait framing)
+  $("#adf-export-btn").onclick = async () => {
+    if (!personOrigCanvas || !Studio) { showToast("Upload a portrait photo first"); return; }
+    try {
+      setProgress(true, "Rendering full-resolution studio portrait...", 55);
+      await new Promise((r) => setTimeout(r, 16));
+      exportFmt = $("#adf-exp-fmt").value;
+
+      const fullRetouched = document.createElement("canvas");
+      Studio.renderFaceRetouchCanvas(personOrigCanvas, fullRetouched, { ...faceCfg, faceBox });
+
+      const fullRelit = (garmentSource && garmentMask)
+        ? Studio.buildRelitGarmentCanvas(garmentSource, garmentMask, personProfile, dressLightingMatch / 100)
+        : null;
+
+      const fullMaster = document.createElement("canvas");
+      Studio.composePortraitMaster(fullMaster, {
+        retouchedPerson: fullRetouched,
+        personMask: personMaskCanvas,
+        relitGarment: fullRelit,
+        dressTransform: dressTf,
+        keepHeadAbove,
+        headBlendY,
+        faceBox,
+        bgMode,
+        bgSolidColor,
+        bgGradStops,
+        bokehBlurPx,
+        accessory: faceCfg.accessory
+      });
+
+      let finalCv = fullMaster;
+      if (cropAspect !== "original") {
+        const [aw, ah] = cropAspect.split(":").map(Number);
+        const targetRatio = aw / ah;
+        const srcW = fullMaster.width, srcH = fullMaster.height;
+        const srcRatio = srcW / srcH;
+        let cw = srcW, ch = srcH;
+        if (srcRatio > targetRatio) cw = Math.round(srcH * targetRatio);
+        else ch = Math.round(srcW / targetRatio);
+        // Center crop gently around face horizontal center & keep headroom
+        const cx = Math.max(0, Math.min(srcW - cw, Math.round(faceBox.cx * srcW - cw / 2)));
+        const cy = Math.max(0, Math.min(srcH - ch, Math.round(Math.max(0, (faceBox.cy - faceBox.ry * 1.4) * srcH))));
+        const cropped = document.createElement("canvas");
+        cropped.width = Math.max(1, cw); cropped.height = Math.max(1, ch);
+        cropped.getContext("2d").drawImage(fullMaster, cx, cy, cw, ch, 0, 0, cw, ch);
+        finalCv = cropped;
+      }
+
+      if (exportFmt === "image/jpeg") {
+        const jCv = document.createElement("canvas");
+        jCv.width = finalCv.width; jCv.height = finalCv.height;
+        const jctx = jCv.getContext("2d");
+        jctx.fillStyle = "#ffffff";
+        jctx.fillRect(0, 0, jCv.width, jCv.height);
+        jctx.drawImage(finalCv, 0, 0);
+        finalCv = jCv;
+      }
+
+      const ext = exportFmt === "image/webp" ? "webp" : exportFmt === "image/jpeg" ? "jpg" : "png";
+      const blob = await canvasToBlob(finalCv, exportFmt, 0.95);
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = personName.replace(/\.[^.]+$/, "") + `-studio-edit.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 150);
+      }
+      setProgress(false);
+      showToast(`Exported full-res ${ext.toUpperCase()} (${finalCv.width}×${finalCv.height}) ✓`);
+    } catch {
+      setProgress(false);
+      showToast("Export failed — try PNG format");
+    }
+  };
+
+  renderViewport();
+}
+
